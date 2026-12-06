@@ -30,7 +30,7 @@ function freezer(){const list=Object.entries(S.stock);let out=H('Морозил�
 function cookProgress(done,total){return `<div class="cook-progress"><progress value="${done}" max="${total}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`}
 const homeIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 10v10h12V10m-8 10v-6h4v6"/></svg>';
 function render(){let r=R(I),out='';N.hidden=!['home','recipes','plan','freezer'].includes(V);N.style.display=N.hidden?'none':'';N.innerHTML=[['home','Главная'],['recipes','Рецепты'],['plan','План'],['freezer','Морозилка']].map(([v,t],j)=>B((j?icon(j-1):homeIcon)+t,v,V===v?'active':'','',V===v?'aria-current="page"':'')).join('');
-if(V==='recipes')out=H('Рецепты','',settingsButton())+S.recipes.map(r=>recipeSwipe(r,row(`${dishArt(r.id,r.name,r.art)}<span class="grow"><strong>${E(r.name)}</strong><small>${r.n} шт.</small></span><span class="chevron" aria-hidden="true">›</span>`,'recipe',r.id,'recipe-card'))).join('')+(!S.recipes.length?'<p class="empty-note">Здесь будут твои рецепты. Добавь первое блюдо, чтобы начать.</p>':'')+act('+ Новый рецепт','new');
+if(V==='recipes')out=H('Рецепты','',settingsButton())+(!T||showGuideSearch()?`<label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T?guideQuery:recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label>`:'')+`<div id="recipeResults">${recipeResults()}</div>`+act('+ Новый рецепт','new');
 if(V==='recipe'&&r)out=H(r.name,'recipes',B('Изменить','edit'))+`<h2>Ингредиенты · ${r.n} шт.</h2>`+ingredients(r,r.n)+act('Начать готовку','solo')+act('В план','toPlan','soft');
 if(V==='edit'&&draft)out=H(draft.id?'Редактирование':'Новый рецепт','leaveEdit')+`<form id="editor"><label class="field">Название<input id="ename" maxlength="80" required value="${E(draft.name)}"></label><label class="field">Количество порций<input id="en" type="number" min="1" max="9999" required value="${E(draft.n)}"></label>${artControl()}<h2>Ингредиенты</h2>${draft.lines.map(([i,q,u],j)=>`<div class="row tight"><span class="grow edit-ingredient">${icon((G(i)?.c??7)+3)}<span>${E(G(i)?.name)}</span></span><input class="ed" type="number" min="0.001" max="999999" step="any" required aria-label="Количество" data-q="${j}" value="${E(q)}"><select class="unit" data-u="${j}" aria-label="Единица">${units.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select>${B('✕','delIng','warn',j,'aria-label="Удалить ингредиент"')}</div>`).join('')}${B('+ Добавить ингредиент','catalog')}<h2>Шаги</h2>${draft.steps.map((s,j)=>`<div class="line"><input class="grow" data-step="${j}" aria-label="Шаг ${j+1}" placeholder="Шаг ${j+1}" maxlength="240" required value="${E(s)}">${B('✕','delStep','warn',j,'aria-label="Удалить шаг"')}</div>`).join('')}${B('+ Шаг','addStep')}<button class="primary action">Сохранить рецепт</button><p class="warn" id="err" hidden></p></form>`;
 if(V==='plan')out=H('План готовки','',settingsButton())+P().map(([id,n])=>`<div class="row tight"><strong class="grow">${E(R(id).name)}</strong>${B('−','minus','soft',id,'aria-label="Уменьшить"')}<input class="amount" inputmode="numeric" type="number" min="1" max="9999" data-p="${E(id)}" aria-label="Количество: ${E(R(id).name)}" value="${n}">${B('+','plus','soft',id,'aria-label="Увеличить"')}${B('✕','remove','warn',id,'aria-label="Убрать из плана"')}</div>`).join('')+act('+ Добавить блюдо','pick')+(P().length?act(`Список покупок · ${buys().length}`,'cart')+act('К готовке','cookList','soft')+act('Очистить план','clearAsk','warn'):'');
@@ -41,6 +41,13 @@ if(V==='home')out=home();if(V==='season'&&!T)out=seasonView();if(V==='freezer')o
 const field=(name,label,min,max,val='')=>`<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" required min="${min}" max="${max}" value="${E(val)}"></label>`;
 const submit=t=>`<button class="primary action">${t}</button>`;
 function search(){sheet('Ингредиенты',`<div class="catalog-controls"><input id="q" class="wide" type="search" placeholder="Поиск" aria-label="Поиск ингредиента" autocomplete="off" enterkeyhint="search">${B('+ Добавить новый','custom','quiet wide')}</div><div id="results"></div>`,'catalog-sheet');results()}
+let recipeQuery='',guideQuery='';
+const showGuideSearch=()=>T?.stage===1&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0;
+function recipeResults(){
+ const term=norm(T?(showGuideSearch()?guideQuery:''):recipeQuery),matches=S.recipes.filter(r=>!term||norm(r.name).includes(term));
+ if(!matches.length)return `<p class="empty-note">${term?'Ничего не нашлось. Попробуй другое название.':'Здесь будут твои рецепты. Добавь первое блюдо, чтобы начать.'}</p>`;
+ return matches.map(r=>recipeSwipe(r,row(`${dishArt(r.id,r.name,r.art)}<span class="grow"><strong>${E(r.name)}</strong><small>${r.n} шт.</small></span><span class="chevron" aria-hidden="true">›</span>`,'recipe',r.id,'recipe-card'))).join('');
+}
 const norm=s=>s.toLowerCase().replace(/ё/g,'е').trim();
 const aliases={i4_13:'паста спагетти пенне рожки макаронные изделия вермишель',i2_0:'яйцо куриное',i3_0:'репчатый лук',i4_0:'пшеничная мука',i3_12:'болгарский перец',i3_9:'болгарский перец',i4_3:'панировка'};
 delete aliases.i3_12;
@@ -108,11 +115,12 @@ case 'undo':if(undo){let f=undo;undo=null;clearTimeout(timeout);$('toast').hidde
 case 'backup':sheet('Резервная копия',act('Сохранить копию','export')+act('Восстановить из файла','import','soft'));break;
 case 'export':download();break;
 case 'import':$('file').click();break;
-case 'restore':if(backup){const data=backup.data;delete data.goal;initAwards(data);initSeason(data);if(!writeLocal(K,data))break;S=data;if(backup.version===2){const restored=petPrefs(backup.prefs);if(writeLocal(PK,restored))prefs=restored;else break}reaction='';$('pet-status').hidden=true;backup=null;D.close();go('recipes');toast('Копия восстановлена')}break;
+case 'restore':if(backup){const data=backup.data;delete data.goal;initAwards(data);initSeason(data);if(!writeLocal(K,data))break;S=data;if(backup.version===2){const restored=petPrefs({...backup.prefs,userName:cleanUserName(backup.prefs.userName)||prefs.userName});if(writeLocal(PK,restored))prefs=restored;else break}reaction='';$('pet-status').hidden=true;backup=null;D.close();go('recipes');if(!cleanUserName(prefs.userName))profileEditor('home');toast('Копия восстановлена')}break;
 }});
-document.addEventListener('input',e=>{let el=e.target;if(el.id==='q')results();if(!draft||V!=='edit')return;if(el.id==='ename'){draft.name=el.value;updateArtPreview()}if(el.id==='en')draft.n=el.value;if('q'in el.dataset)draft.lines[+el.dataset.q][1]=el.value;if('step'in el.dataset)draft.steps[+el.dataset.step]=el.value;guideDraft();if(T?.stage===0)renderGuide({reveal:false})});
+document.addEventListener('input',e=>{let el=e.target;if(el.id==='q')results();if(el.name==='userName'&&el.form?.id==='profileNameForm'){el.form.querySelector('button.primary').disabled=!cleanUserName(el.value);return}if(el.id==='recipeSearch'){if(T)guideQuery=el.value;else recipeQuery=el.value;$('recipeResults').innerHTML=recipeResults();return}if(!draft||V!=='edit')return;if(el.id==='ename'){draft.name=el.value;updateArtPreview()}if(el.id==='en')draft.n=el.value;if('q'in el.dataset)draft.lines[+el.dataset.q][1]=el.value;if('step'in el.dataset)draft.steps[+el.dataset.step]=el.value;guideDraft();if(T?.stage===0)renderGuide({reveal:false})});
 document.addEventListener('change',e=>{let el=e.target;if(el.id==='recipe-art'&&draft){draft.art=el.value===''?null:+el.value;updateArtPreview()}if(el.dataset.p){adjust(el.dataset.p,el.valueAsNumber);el.value=S.plan[el.dataset.p]}if('u'in el.dataset&&draft)draft.lines[+el.dataset.u][2]=el.value;if(V==='edit')guideDraft();if(el.name==='recipe'&&el.form?.id==='stockAdd'){let lbl=$('stockName');lbl.hidden=!!el.value;lbl.style.display=el.value?'none':'';lbl.querySelector('input').required=!el.value}});
 document.addEventListener('submit',e=>{e.preventDefault();let f=e.target,d=new FormData(f),id=f.dataset.id,n=Number(d.get('n'));
+if(f.id==='profileNameForm'){const name=cleanUserName(d.get('userName')), mode=f.dataset.mode;if(!name)return;const updated={...prefs,userName:name};if(!writeLocal(PK,updated))return;prefs=updated;if(mode==='learn')trainingStart();else{D.close();render();if(T?.stage===5&&T.result)tutorialEnd()}return}
 if(f.id==='seasonPickForm'&&!T&&seasonOpen()&&!S.holiday.unlocked){const h=S.holiday, ids=[...new Set(d.getAll('recipes'))].filter(id=>R(id)&&!h.done.includes(id));if(ids.length!==3-h.done.length){toast('Выбери нужное число блюд.');return}h.picks=[...h.done,...ids];save();D.close();render();return}
 if(f.id==='petLook'&&!T&&petOk(prefs.pet)){const name=String(d.get('petName')||'').trim().slice(0,24), skin=d.get('skin')==='winter'&&S.holiday.unlocked?'winter':'';if(setPetPrefs({...prefs,names:{...prefs.names,[prefs.pet]:name},skin}))D.close();return}
 if(f.id==='editor'){let name=draft.name.trim(),steps=draft.steps.map(x=>x.trim());if(!name||!steps.length||steps.some(x=>!x)||!draft.lines.length){let el=$('err');el.hidden=false;el.textContent=!name?'Укажите название.':!draft.lines.length?'Добавьте ингредиент.':'Добавьте шаги.';return}let old=R(draft.id),r={...draft,id:draft.id||uid(),name,n:+draft.n,lines:draft.lines.map(([i,q,u])=>[i,+q,u]),steps};if(old){S.recipes=S.recipes.map(x=>x.id===r.id?r:x);if(JSON.stringify(old.steps)!==JSON.stringify(steps)){for(let k of ['solo:','plan:'])if(!S.cooks[k+r.id]?.done)delete S.cooks[k+r.id]}if(S.stock[r.id]){S.stock[r.id].name=name;S.stock[r.id].art=artIndex(name,r.art)}}else {S.recipes.push(r);if(!T){const a=awardState();if(!a.recipes.includes(r.id)){a.recipes.push(r.id);noteAwards([newMedal('recipes',a.recipes.length)],'Рецепт сохранён!', 'Когда захочешь приготовить, добавь его в план.')}}}if(T?.stage===0){T.id=r.id;T.stage=1;T.gesture=0;delete T.draft;prune();save();go('recipes','','solo',true);return}prune();save();go('recipe',r.id,'solo',true);return}
@@ -165,14 +173,14 @@ function tutorialEnd(){T.result=true;save();let had=real.recipes.length||real.cu
 function leaveTraining(keep){if(keep){const merged={...real,recipes:[...real.recipes,...S.recipes],custom:[...real.custom,...S.custom]};if(!writeLocal(K,merged))return;real=merged}S=real;real=null;T=null;draft=null;undo=null;clearTimeout(timeout);$('toast').hidden=true;try{localStorage.removeItem(TK)}catch{}D.close();go('home','','solo',true)}
 const guideLayer=document.createElement('aside');guideLayer.id='game-guide';guideLayer.setAttribute('aria-label','Помощник');guideLayer.hidden=true;document.body.append(guideLayer);
 const intro=[
- ['recipes','Это приложение для домашних заготовок.',''],
+ ['recipes',()=>{const name=cleanUserName(prefs.userName);return `${name?'Приятно познакомиться, '+name+'! ':''}Это приложение для домашних заготовок.`},''],
  ['recipes','Внизу четыре вкладки.','nav'],
  ['recipes','В «Рецептах» хранятся твои блюда.','nav [data-a=recipes]'],
  ['plan','Здесь ты планируешь, что приготовить.',''],
  ['freezer','Здесь будут твои заготовки.','main .freezer']
 ];
 const introNav={recipes:['Вернись в «Рецепты».','В рецепты'],plan:['Открой «План».','К плану'],freezer:['Открой «Морозилку».','К морозилке']};
-function trainingStart(){$('pet-status').hidden=true;real=S;T={schema:3,id:'',stage:0,intro:0,gesture:0,pet:petOk(prefs.pet)?prefs.pet:'cap'};S=empty();draft=null;reaction='';undo=null;clearTimeout(timeout);$('toast').hidden=true;D.close();save();go('recipes','','solo',true)}
+function trainingStart(){guideQuery='';$('pet-status').hidden=true;real=S;T={schema:3,id:'',stage:0,intro:0,gesture:0,pet:petOk(prefs.pet)?prefs.pet:'cap'};S=empty();draft=null;reaction='';undo=null;clearTimeout(timeout);$('toast').hidden=true;D.close();save();go('recipes','','solo',true)}
 function resume(){let t=readLocal(TK);if(t&&t.schema!==3){if(valid(t.data)&&t.stage===5){real=S;let {data,...rest}=t;T=rest;S=data;V='freezer';return}trainingStart();return}if(!t||!valid(t.data)||!int(t.stage,0,5)||(t.stage>0&&!t.data.recipes.some(r=>r.id===t.id)))return;real=S;let {data,...rest}=t;T=rest;S=data;if(T.stage===1&&S.plan[T.id])V='plan';if([2,3].includes(T.stage))V='plan';if(T.stage>=4)V=T.stage===5&&T.result?'achievements':'freezer';if(T.stage===0&&T.draft){T.intro=intro.length+1;draft=T.draft;V='edit'}else if(T.stage===0&&T.intro===intro.length)V='freezer';else if(T.stage===0&&intro[T.intro]){V=T.view===intro[T.intro][0]?T.view:'recipes'}}
 function guideDraft(){if(T?.stage===0&&V==='edit'){T.draft=draft;save()}}
 function guideCard(){return Array.from(A.querySelectorAll('.recipe-swipe')).find(w=>w.querySelector('.recipe-card')?.dataset.id===T?.id)}
@@ -186,7 +194,7 @@ function demoSwipe(w,side){
 }
 function gestureSeen(w,side){if(T?.stage!==1||w!==guideCard()||S.plan[T.id])return;if(side==='right'&&T.gesture===0)T.gesture=1;else if(side==='left'&&T.gesture===2)T.gesture=3;else return;save();renderGuide()}
 function advanceTour(){if(T?.stage===0&&T.intro===intro.length&&V==='recipes'){T.intro++;save()}}
-function guideNext(){if(!T)return;if(T.stage===0&&T.intro<=intro.length){if(intro[T.intro]?.[0]===V){T.intro++;save();renderGuide()}return}if(T.stage===0&&V==='edit'&&draft?.name.trim()&&(T.editHint??0)<2){T.editHint=(T.editHint??0)+1;save();renderGuide();return}const key=lessonKey();if(key){const n=(T.lessons?.[key]??0);T.lessons={...T.lessons,[key]:n+1};save();renderGuide();return}if(T.stage===1&&T.gesture===1){T.gesture=2;swipeSet(guideCard(),'');save();renderGuide()}else if(T.stage===1&&T.gesture===3){T.gesture=4;save();renderGuide()}}
+function guideNext(){if(!T)return;if(T.stage===1&&V==='recipes'&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0){T.searchTip=true;guideQuery='';save();render();return}if(T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length){T.homeTip=(T.homeTip??0)+1;save();renderGuide();return}if(T.stage===0&&T.intro<=intro.length){if(intro[T.intro]?.[0]===V){T.intro++;save();renderGuide()}return}if(T.stage===0&&V==='edit'&&draft?.name.trim()&&(T.editHint??0)<2){T.editHint=(T.editHint??0)+1;save();renderGuide();return}const key=lessonKey();if(key){const n=(T.lessons?.[key]??0);T.lessons={...T.lessons,[key]:n+1};save();renderGuide();return}if(T.stage===1&&T.gesture===1){T.gesture=2;swipeSet(guideCard(),'');save();renderGuide()}else if(T.stage===1&&T.gesture===3){T.gesture=4;save();renderGuide()}}
 function lessonKey(){
  if(T.stage===1&&V==='plan'&&S.plan[T.id])return 'plan';
  if(T.stage===2&&V==='cart')return 'cart';
@@ -205,7 +213,7 @@ function renderGuide({reveal=true}={}){
  let msg='',target=null,next=false,jump='';const a=(name,root=A)=>root.querySelector(`[data-a="${name}"]`),q=s=>document.querySelector(s),card=guideCard();
  if(T.stage===0&&T.intro<=intro.length){const [view,line,sel]=intro[T.intro]||['recipes'];
  if(view!==V){const [prompt,label]=introNav[view];target=N.hidden?null:a(view,N);msg=target?prompt:`Нажми «${label}».`;if(!target)jump=view}
- else if(line){msg=line;target=sel?q(sel):null;next=true}
+ else if(line){msg=typeof line==='function'?line():line;target=sel?q(sel):null;next=true}
  }
  else if(T.stage===0){if(V==='edit'){
    if(!draft.name.trim()){msg='Введи название, например «Овощная смесь».';target=q('#ename')}
@@ -215,6 +223,7 @@ function renderGuide({reveal=true}={}){
    else if(!draft.steps.some(s=>s.trim())){msg='Впиши один шаг, например «Нарезать овощи».';target=q('[data-step]')}
    else{msg='Сохрани пробный рецепт.';target=q('#editor button.primary')}
  }else if(V==='recipes'){msg='Нажми «+ Новый рецепт».';target=a('new')}}
+ else if(T.stage===1&&V==='recipes'&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0){msg='Рецепт на месте! Чтобы найти его потом, введи часть названия в поиск.';target=q('#recipeSearch');next=true}
  else if(T.stage===1){if(S.plan[T.id]){if(V==='plan'){const hints=['В план добавляют блюда, которые хотят приготовить.','Добавляешь рецепт в план — его продукты попадают в список покупок.','Число рядом с блюдом — сколько порций ты хочешь приготовить.'];msg=hints[T.lessons?.plan??0];if(msg){next=true;target=a('plus')?.parentElement}else{msg='Нажми «+» один раз. Порций станет больше, и список пересчитает продукты. Сам рецепт не изменится.';target=a('plus')}}}
  else if(V==='recipes'&&card){switch(T.gesture){
  case 0:msg='Первый рецепт готов! Перед добавлением в план смахни карточку вправо.';target=card;demoSwipe(card,'right');break;
@@ -226,6 +235,7 @@ function renderGuide({reveal=true}={}){
  else if(T.stage===2){if(V==='plan'){msg='С планом разобрались! Теперь открой список покупок.';target=a('cart')}else if(V==='cart'){const hints=[purchaseExample(),'Один продукт для двух блюд? Список сложит количества, если их можно сложить. Например, граммы и килограммы — можно.'];msg=hints[T.lessons?.cart??0];target=a('buy');if(msg)next=true;else msg='Нажми на продукт. Он отметится как купленный и уйдёт вниз списка.'}}
  else if(T.stage===3){if(V==='cart'){msg='С покупками разобрались! Отметку можно снять повторным нажатием. Теперь вернись в план.';target=a('plan')}else if(V==='plan'){msg='Нажми «К готовке».';target=a('cookList')}else if(V==='cookList'){msg='Выбери пробное блюдо.';target=a('cookPlan')}else if(V==='cook'&&C==='plan'){const hints=['Сверху — ингредиенты на выбранное число порций. Открой список, чтобы их увидеть.','Ниже — что делать по порядку. Отмечай готовые шаги. Если выйдешь и вернёшься, отметки останутся.'];msg=hints[T.lessons?.cook??0];if(msg){next=true;target=(T.lessons?.cook??0)===0?q('.cook-ingredients summary'):a('step')}else if(!S.cooks[ck()]?.marks.length){msg='Отметь один шаг готовки.';target=a('step')}else{msg='Нажми «Завершить готовку».';target=a('finish')}}}
  else if(T.stage===4&&V==='freezer'){msg='Первая порция заморожена! Открой заготовку и достань её.';target=a('stock')}
+ else if(T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length){const [action,line]=homeTips()[T.homeTip??0];msg=line;target=a(action);next=true}
  else if(T.stage===5){if(V==='achievements'){const hints=['Здесь видно, какие медали ты уже получил и что сделать для следующей.','За пробные действия медалей нет. Первую заработаешь вне обучения.'];msg=hints[T.lessons?.hall??0];if(msg)next=true;else msg='Всё готово! Можно закончить обучение.'}else{msg='Мы достали последнюю порцию, и заготовка исчезла с полки. Теперь открой «Зал славы».';if(V==='home')target=a('achievements');else{msg+=' Он на главной.';target=a('home',N);if(N.hidden){target=null;jump='home'}}}}
  if(!msg){const dest=T.stage>=4?'freezer':T.stage>=2||S.plan[T.id]?'plan':'recipes';const title={recipes:'В рецепты',plan:'К плану',freezer:'К морозилке'}[dest];const names={recipes:'«Рецепты»',plan:'«План»',freezer:'«Морозилку»'};msg=`Вернись в ${names[dest]}.`;target=a(dest,N);if(N.hidden)target=null;if(!target)msg=`Нажми «${title}».`;jump=target?'':dest}guideLayer.dataset.jump=jump;
  guideLayer.classList.toggle('with-nav',!N.hidden);guideLayer.innerHTML=`${avatar(T.pet)}<div class="game-bubble"><div class="game-meta"><strong>${pets[T.pet]?.[0]||'Плюша'}</strong>${B('Выйти','leaveGuide','quiet game-exit')}</div>${next?B(`${E(msg)}<small aria-hidden="true">Тапни, чтобы продолжить ›</small>`,'guideNext','game-line','','aria-label="'+E(msg+' Далее')+'"'):`<p class="game-line" role="status">${E(msg)}</p>`}${guideLayer.dataset.jump?B({recipes:'В рецепты',plan:'К плану',freezer:'К морозилке',achievements:'Зал славы',home:'На главную'}[guideLayer.dataset.jump],guideLayer.dataset.jump,'quiet game-jump'):''}${T.stage===5&&V==='achievements'&&!next?B('Закончить обучение','guideResult','quiet game-jump'):''}</div>`;
@@ -264,7 +274,7 @@ function noteAwards(titles,congrats,tip){
 }
 const holidayStart=new Date(2026,11,20), holidayEnd=new Date(2027,0,11);
 // This test build allows early access; the published date range stays visible.
-const seasonEarlyAccess=true;
+const seasonEarlyAccess=false;
 const seasonPhase=(now=new Date())=>now>=holidayEnd?'ended':now>=holidayStart?'live':seasonEarlyAccess?'test':'upcoming';
 const seasonOpen=()=>['live','test'].includes(seasonPhase());
 const seasonDates='20 декабря 2026 — 10 января 2027';
@@ -288,34 +298,48 @@ function seasonFinish(id){
  const h=S.holiday;if(h.unlocked||!h.picks.includes(id)||h.done.includes(id))return false;
  h.done.push(id);return h.unlocked=h.done.length===3;
 }
+const cleanUserName=name=>typeof name==='string'?name.trim().slice(0,32):'';
+function profileEditor(mode='edit'){
+ const name=cleanUserName(prefs.userName), required=mode!=='edit', greeting=petName();
+ const prompt=petOk(prefs.pet)?speech(`Привет! Я ${greeting}. А как тебя зовут?`):'<p>Привет! Как тебя зовут?</p>';
+ sheet(required?'Давай познакомимся!':'Мой профиль',`${required?prompt:''}<form id="profileNameForm" data-mode="${mode}"><label class="field">Твоё имя<input name="userName" required maxlength="32" value="${E(name)}" autocomplete="given-name" placeholder="Например, Саша"></label>${submit(required?'Продолжить':'Сохранить')}</form>`,required?'welcome':'');
+ D.querySelector('#profileNameForm button.primary').disabled=!name;
+}
+function openAfterName(mode){if(!cleanUserName(prefs.userName))profileEditor(mode);else if(mode==='learn')trainingStart();else{D.close();render()}}
 const petName=(k=prefs.pet)=>!T&&k===prefs.pet&&prefs.names?.[k]?prefs.names[k]:pets[petOk(k)?k:'cap'][0];
-function petPrefs(raw){return {started:!!raw.started,pet:petOk(raw.pet)?raw.pet:'',talk:raw.talk!==false,skin:raw.skin==='winter'?'winter':'',names:Object.fromEntries(Object.keys(pets).filter(k=>typeof raw.names?.[k]==='string'&&raw.names[k].trim()).map(k=>[k,raw.names[k].trim().slice(0,24)]))}}
+function petPrefs(raw){return {started:!!raw.started,...(cleanUserName(raw.userName)?{userName:cleanUserName(raw.userName)}:{}),pet:petOk(raw.pet)?raw.pet:'',talk:raw.talk!==false,skin:raw.skin==='winter'?'winter':'',names:Object.fromEntries(Object.keys(pets).filter(k=>typeof raw.names?.[k]==='string'&&raw.names[k].trim()).map(k=>[k,raw.names[k].trim().slice(0,24)]))}}
 function setPetPrefs(next){if(!writeLocal(PK,next))return false;prefs=next;render();return true}
 const winterArt='<path d="M22 30Q28 9 44 12Q58 13 61 24L55 29Z" fill="#bd293e"/><path d="m21 30 33-4" stroke="#fff8ed" stroke-width="6" stroke-linecap="round"/><circle cx="61" cy="24" r="4.7" fill="#fff8ed"/><path d="M22 60q17 8 36 0m-9 5 1 11m6-12 3 10" fill="none" stroke="#b8273c" stroke-width="6" stroke-linecap="round"/>';
-const festivalArt=()=>`<span class="festival-art" aria-hidden="true">${avatar(undefined,true)}${Array.from({length:6},(_,i)=>`<i style="--i:${i}">✦</i>`).join('')}</span>`;
+const festivalArt=()=>`<span class="festival-art" aria-hidden="true">${avatar(undefined,true)}</span>`;
+const seasonSnow=count=>`<span class="season-snow" aria-hidden="true">${Array.from({length:count},(_,i)=>{const duration=12+(i*7%13);return `<i style="--x:${(i*37+6)%99}%;--y:${(i*31+9)%97}%;--size:${2+i%3}px;--duration:${duration}s;--delay:${-(i*1.618%1)*duration}s"></i>`}).join('')}</span>`;
 const lights=()=>`<span class="festival-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
 const firs=()=>`<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
 const seasonStars=()=>'<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
-function festivalCard(){const h=S.holiday;if(!seasonOpen())return '';
- return B(`${lights()}${firs()}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
+function festivalCard(data=S){const h=data.holiday;if(!seasonOpen())return '';
+ return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
 }
+function profileCover(data){
+ const name=cleanUserName(prefs.userName), recipes=data.recipes.length, stocks=Object.keys(data.stock).length;
+ return B(`<span class="profile-top"><span><small>Мой профиль</small><strong>${name?E(name):'Добавить имя'}</strong></span><span aria-hidden="true">›</span></span><span class="profile-stats"><span><b>${recipes}</b> Рецепты</span><span><b>${stocks}</b> Заготовки в морозилке</span></span>`,'profile','home-cover profile-cover');
+}
+function homeTips(){return [['profile','В профиле видно твоё имя и сколько у тебя рецептов и заготовок.'],['petSettings','А здесь можно поменять моё имя и наряд.'],...(seasonOpen()?[['season','На главной сейчас «Новогодний стол». Загляни туда после обучения, если захочешь получить наряд.']]:[])];}
 function home(){
  const data=T?real:S,a=data.awards, next=Object.entries(awardGroups).flatMap(([key,[, , ,names]])=>{const value=key==='recipes'?a.recipes.length:a[key],j=milestones.findIndex(x=>x>value);return j<0?[]:[{value,total:milestones[j],name:names[j]}]}).sort((a,b)=>a.total-a.value-(b.total-b.value))[0];
  const medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0);
- return H('Главная','',settingsButton())+`<div class="home-stack">${T?'':festivalCard()}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${T?'':B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small></span></span>`,'petSettings','home-cover')}</div>`;
+ return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small></span></span>`,'petSettings','home-cover')}</div>`;
 }
 function seasonView(){const h=S.holiday;
  if(!seasonOpen())return H('Новогодний стол','home')+`<p>${seasonPhase()==='ended'?'Событие завершилось.':'Событие начнётся 20 декабря.'}</p>`;
  const list=h.picks.map(id=>`<li><strong>${E(R(id)?.name??'Удалённый рецепт')}</strong><span class="dish-state${h.done.includes(id)?' dish-done':''}">${h.done.includes(id)?'Готово ✓':'Ещё не готово'}</span>${!h.done.includes(id)&&R(id)?B('К рецепту','recipe','quiet',id):''}</li>`).join('');
  const won=h.unlocked;
- return `<div class="season-layout${won?' festival-won':''}">
+ return `<div class="season-layout${won?' festival-won':''}">${seasonSnow(24)}
  <div class="season-hero">${lights()}${firs()}${B('‹','home','season-back','','aria-label="На главную"')}
  ${seasonStars()}<div class="season-eyebrow">Зимний сезон · 2026–2027</div><h1>Новогодний стол</h1>
  <div class="season-date">${seasonDates}</div>${seasonClock()}${seasonPhase()==='test'?'<small class="season-early">В тестовой сборке можно начать раньше</small>':''}
  ${festivalArt()}<div class="season-reward"><span>🎁 ${won?'Награда получена':'Награда за три блюда'}</span><strong>Новогодний наряд</strong></div></div>
  <section class="season-task"><h2>${won?'Праздничный стол готов!':'Три блюда к празднику'}</h2>
  <div class="season-progress"><progress max="3" value="${h.done.length}" aria-label="Готовые блюда"></progress><strong>${h.done.length} из 3</strong></div>
- ${won?'':'<ol class="season-steps"><li>Выбери три разных рецепта.</li><li>Приготовь блюда и каждый раз нажимай «Завершить готовку».</li><li>В морозилку убирать не нужно.</li></ol>'}
+ ${won?'':'<ol class="season-steps"><li>Выбери три разных рецепта.</li><li>Приготовь блюда и каждый раз нажимай «Завершить готовку».</li></ol>'}
  ${list?`<ul class="season-list">${list}</ul>`:''}${won?act(petOk(prefs.pet)?'Примерить наряд':'Выбрать питомца','tryWinter'):act(h.picks.length?'Изменить выбор':'Выбрать блюда','seasonPick')}</section></div>`;
 }
 function pickSeason(){const h=S.holiday, free=S.recipes.filter(r=>!h.done.includes(r.id)), needed=3-h.done.length;
@@ -333,17 +357,18 @@ case 'season':if(!T&&seasonOpen())go('season');return true;
 case 'seasonPick':if(!T&&seasonOpen()&&!S.holiday.unlocked)pickSeason();return true;
 case 'seasonRecipes':D.close();go('recipes');return true;
 case 'petSettings':if(!T)petSettings();return true;
+case 'profile':if(!T)profileEditor();return true;
 case 'tryWinter':if(!T&&S.holiday.unlocked){if(!petOk(prefs.pet))choose(true);else if(setPetPrefs({...prefs,skin:'winter'}))toast('Наряд надет!')}return true;
 
 case 'settings':settings();return true;
 case 'changePet':choose(true);return true;
 case 'selectPet':if(petOk(id)){selected=id;petButtons()}return true;
-case 'savePet':case 'skipGuide':case 'firstGuide':if(selected){storePrefs(selected);if(a==='firstGuide')trainingStart();else{D.close();render()}}return true;
-case 'noPet':$('pet-status').hidden=true;storePrefs('');D.close();render();return true;
+case 'savePet':case 'skipGuide':case 'firstGuide':if(selected){storePrefs(selected);openAfterName(a==='firstGuide'?'learn':'home')}return true;
+case 'noPet':$('pet-status').hidden=true;storePrefs('');openAfterName('home');return true;
 case 'toggleTalk':prefs.talk=prefs.talk===false;if(!prefs.talk)$('pet-status').hidden=true;writeLocal(PK,prefs);b.setAttribute('aria-checked',String(prefs.talk));return true;
-case 'achievements':if(!T||T.stage===5)go('achievements');return true;
+case 'achievements':if(!T||(T.stage===5&&V==='home'&&(T.homeTip??0)>=homeTips().length))go('achievements');return true;
 case 'guideResult':if(T?.stage===5)tutorialEnd();return true;
-case 'startGuide':trainingStart();return true;
+case 'startGuide':if(!T)openAfterName('learn');return true;
 case 'guideNext':guideNext();return true;
 case 'leaveGuide':confirmSheet('Выйти из обучения?','discardGuide','Выйти без сохранения','Пробные изменения не попадут в твои данные.');return true;
 case 'keepGuide':if(T?.stage===5)leaveTraining(true);return true;
@@ -358,7 +383,7 @@ case 'close':if(D.classList.contains('welcome')||D.classList.contains('tutorial-
 default:return false;}}
 D.addEventListener('cancel',e=>{if(D.matches('.welcome,.tutorial-result'))e.preventDefault()});
 D.addEventListener('close',()=>{if(!D.open){renderGuide();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd()}});
-initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd();
+initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(!cleanUserName(prefs.userName))profileEditor('home');else if(T?.stage===5&&T.result)tutorialEnd();
 
 if('serviceWorker' in navigator && /^(https?:)$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 

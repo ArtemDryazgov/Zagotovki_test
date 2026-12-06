@@ -105,3 +105,67 @@ main[data-view=season]{padding-block:calc(12px + env(safe-area-inset-top)) calc(
 .season-reward{display:grid;gap:2px;margin-top:3px}.season-reward span{font-size:.78rem;color:var(--winter-muted)}.season-reward strong{color:var(--gold)}
 .season-task{border:1px solid #a88e60;border-radius:22px;padding:15px;background:#164235}.season-task h2{margin:0 0 8px}.season-progress{display:flex;align-items:center;gap:10px;color:var(--gold)}.season-progress progress{flex:1;width:0;height:12px;appearance:none;background:#0e3029;border:none;border-radius:99px;overflow:hidden}.season-progress progress::-webkit-progress-bar{background:#0e3029}.season-progress progress::-webkit-progress-value{background:#f7cd7a;border-radius:99px}.season-progress progress::-moz-progress-bar{background:#f7cd7a;border-radius:99px}.season-steps{padding-inline-start:23px}.season-steps li{margin-block:7px}.season-steps li::marker{color:var(--gold);font-weight:750}.season-task .primary,.season-page dialog .primary{background:#ffda8c!important;color:#251d14!important;box-shadow:0 3px 0 #ac793b}.season-task .season-list li{background:#0f3229;border-color:#729385}.season-task .season-list .quiet{background:#244e41;color:var(--snow)}.dish-state{font-size:.84rem;color:var(--winter-muted)}.dish-done{color:var(--gold)}.season-page dialog{background:#164235;color:var(--snow);border:1px solid #aa8a56}.season-page dialog .season-options label{background:#10382d;color:var(--snow);border-color:#729385}.season-page dialog .season-options input{accent-color:var(--gold)}.season-page dialog .quiet{color:var(--snow)}
 @media(prefers-reduced-motion:reduce){.festival-cover .festival-art i,.season-hero .festival-art i{animation:none}}
+
+/* The seasonal landscape is a backdrop, not an outlined UI icon. */
+.season-firs{stroke:none}
+.festival-cover .season-firs{height:25%;opacity:.58}
+.season-hero .season-firs{height:28%;opacity:.68}
+.festival-cover .festival-copy small:not(.season-eyebrow),.season-date,.season-early,.season-reward span{color:#e9f2eb}
+
+/* Sparse snow stays below the text and never intercepts taps. */
+.season-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;container-type:size}
+.season-snow i{position:absolute;top:0;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:#fff8e8;opacity:.27;animation:season-drift var(--duration) var(--delay) linear infinite}
+@keyframes season-drift{from{transform:translateY(-8px)}to{transform:translate(12px,calc(100cqh + 8px))}}
+.season-layout{isolation:isolate}
+.season-layout>.season-snow{position:fixed}
+.season-layout>.season-hero,.season-layout>.season-task{z-index:1}
+.season-layout>.season-hero{background:radial-gradient(ellipse at 79% 32%,#376e5880,transparent 56%),linear-gradient(150deg,#133c32aa,#0e302999)}
+.season-layout>.season-task{position:relative;background:#164235ba}
+.festival-cover .festival-lights,.season-hero .festival-lights{z-index:2}
+.festival-cover .festival-lights i,.season-hero .festival-lights i{animation:season-blink 4.2s ease-in-out infinite}
+.festival-lights i:nth-child(3n + 2){animation-delay:-1.4s}
+.festival-lights i:nth-child(3n){animation-delay:-2.8s}
+@keyframes season-blink{0%,100%{opacity:1}45%,60%{opacity:.34}}
+@media(prefers-reduced-motion:reduce){.season-snow i{animation:none;top:var(--y)}.festival-cover .festival-lights i,.season-hero .festival-lights i{animation:none}}
+
+.recipe-search{display:block;margin-bottom:12px}.recipe-search input{box-sizing:border-box;width:100%;border:1px solid #d9bfb5;border-radius:14px;padding:10px 13px;background:#fffdfa;color:var(--ink);font:inherit}.recipe-search input:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+.recipe-search .visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.profile-cover{background:#f8ebe7;border-color:#e3c9c5;overflow-wrap:anywhere}.profile-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.profile-top strong{font-size:1.15rem}.profile-top small{color:#684652}.profile-stats{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.87rem;color:#634652}.profile-stats b{color:#722943}
+
+/* Keep the home dashboard within the portrait screen without clipping cards. */
+body:has(main[data-view=home]){min-height:100dvh}
+main[data-view=home]{min-height:0;padding-block:calc(8px + env(safe-area-inset-top)) calc(76px + env(safe-area-inset-bottom))}
+main[data-view=home]>header{min-height:42px;margin-bottom:8px}
+main[data-view=home] .home-stack{gap:8px}
+main[data-view=home] .home-cover{padding:9px 12px;gap:4px;line-height:1.2}
+main[data-view=home] .festival-cover{padding:22px 12px 10px}
+main[data-view=home] .festival-copy{gap:3px;line-height:1.18}
+main[data-view=home] .festival-copy b{margin-top:1px}
+main[data-view=home] .pet-cover .avatar{width:40px;height:40px}
+@media(max-height:590px){
+ main[data-view=home] .home-stack{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ main[data-view=home] .profile-cover,main[data-view=home] .festival-cover{grid-column:1/-1}
+ main[data-view=home] .home-cover{padding-inline:9px;overflow-wrap:anywhere}
+ main[data-view=home] .pet-cover{gap:5px}
+ main[data-view=home] .pet-cover .avatar{width:27px;height:27px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ main[data-view=home]{max-width:740px}
+ main[data-view=home] .profile-cover,main[data-view=home] .festival-cover{grid-column:auto}
+ main[data-view=home] .festival-cover .festival-art{max-width:65px;justify-self:end}
+}
+@media(max-height:590px){
+ main[data-view=home] .home-cover{font-size:.86rem}
+ main[data-view=home] .home-cover small{font-size:.75rem}
+ main[data-view=home] .profile-top>span:first-child{min-width:0}
+ main[data-view=home] .profile-top strong{font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ main[data-view=home] .profile-stats{font-size:.75rem;column-gap:9px}
+ main[data-view=home] .festival-copy .season-eyebrow,main[data-view=home] .festival-copy>b,main[data-view=home] .hall-cover>small{display:none}
+ main[data-view=home] .festival-copy strong{font-size:1.12rem}
+ main[data-view=home] .festival-copy .season-clock{font-size:.75rem;padding:2px 6px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ main[data-view=home] .festival-cover{grid-column:auto;grid-row:span 2}
+ main[data-view=home] .home-stack{grid-auto-flow:dense;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+ main[data-view=home] .festival-cover{grid-column:2;grid-row:1/span 3}
+}

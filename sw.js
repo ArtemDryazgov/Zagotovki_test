@@ -1,6 +1,6 @@
 'use strict';
 const prefix='zagotovki:'+self.registration.scope+':';
-const current=prefix+'6.0.0-test.2';
+const current=prefix+'6.0.0';
 const files=['./','./index.html','./base.css','./style.css','./app.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
 const urls=new Set(files.map(n=>new URL(n,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(current).then(c=>c.addAll(files.map(n=>new Request(n,{cache:'reload'}))))));
