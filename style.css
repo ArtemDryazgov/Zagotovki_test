@@ -194,8 +194,14 @@ main[data-view=home] .pet-cover .avatar{width:40px;height:40px}
 #game-guide.update-tour{z-index:10}
 #game-guide.update-tour-above{top:calc(12px + env(safe-area-inset-top));bottom:auto}
 #game-guide.update-tour .game-line{display:block}
+#game-guide.update-tour .game-bubble{pointer-events:auto;cursor:pointer}
 .update-tour-heading{display:block;font-size:.85rem;margin-bottom:3px;color:var(--wine)}
-.update-tour-back{pointer-events:auto;min-height:30px;font-size:.75rem;margin-top:3px}
+#game-guide.update-tour .game-bubble,#game-guide.update-tour .game-bubble:before{background:#f5e7eb}
+.update-tour-reply{background:#fffdf8;border:1px solid #e2c7ce;border-radius:11px;padding:6px 8px}
+.update-tour-controls{display:flex;justify-content:space-between;gap:4px}
+.update-tour-controls button{pointer-events:auto;min-height:36px;font-size:.8rem}
+.update-tour-next{margin-left:auto}
+#game-guide.update-tour .game-meta strong{min-width:0;overflow-wrap:anywhere}
 #app .update-target{outline:2px solid var(--wine);outline-offset:-2px}
 #app .festival-cover.update-target{outline-color:#edbf6b}
 #app.update-target-first .update-target{order:-1}
@@ -203,3 +209,16 @@ main[data-view=home] .pet-cover .avatar{width:40px;height:40px}
  #game-guide.update-tour .game-line{font-size:14px;line-height:1.25}
  #game-guide.update-tour .game-meta button{min-height:30px}
 }
+#update-spotlight{position:fixed;z-index:9;pointer-events:none;box-shadow:0 0 0 200vmax rgb(36 24 32 / 48%)}
+#update-spotlight[hidden]{display:none}
+#update-spotlight.without-target{inset:0!important;width:auto!important;height:auto!important;border-radius:0!important;background:rgb(36 24 32 / 48%);box-shadow:none}
+#game-guide.start-guide{z-index:10}
+#game-guide.start-guide-above{top:calc(12px + env(safe-area-inset-top));bottom:auto}
+#game-guide.start-guide .game-bubble,#game-guide.start-guide .game-bubble:before{background:#f5e7eb}
+#game-guide.start-guide .game-bubble[data-a]{pointer-events:auto;cursor:pointer}
+@media(max-height:590px){
+ #game-guide.start-guide .game-line{font-size:14px;line-height:1.25}
+ #game-guide.start-guide .game-meta button{min-height:30px}
+}
+
+#game-guide.start-guide .game-bubble{pointer-events:auto}

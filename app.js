@@ -215,7 +215,7 @@ function purchaseExample(){
  return `Пример: ${g.name}. В рецепте — ${fmt(qty)} ${unit} на ${planned.n} порц. Для ${n} порц. в списке — ${fmt(total.q)} ${u}.`;
 }
 function renderGuide({reveal=true}={}){
- document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));guideLayer.hidden=!T||D.open;if(guideLayer.hidden)return;
+ document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));guideLayer.hidden=!T||D.open;guideLayer.classList.toggle('start-guide',!guideLayer.hidden);guideLayer.classList.remove('start-guide-above');if(guideLayer.hidden){syncUpdateSpotlight();return;}
  let msg='',target=null,next=false,jump='';const a=(name,root=A)=>root.querySelector(`[data-a="${name}"]`),q=s=>document.querySelector(s),card=guideCard();
  if(T.stage===0&&T.intro<=intro.length){const [view,line,sel]=intro[T.intro]||['recipes'];
  if(view!==V){const [prompt,label]=introNav[view];target=N.hidden?null:a(view,N);msg=target?prompt:`Нажми «${label}».`;if(!target)jump=view}
@@ -244,8 +244,9 @@ function renderGuide({reveal=true}={}){
  else if(T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length){const [action,line]=homeTips()[T.homeTip??0];msg=line;target=a(action);next=true}
  else if(T.stage===5){if(V==='achievements'){const hints=['Здесь видно, какие медали ты уже получил и что сделать для следующей.','За пробные действия медалей нет. Первую заработаешь вне обучения.'];msg=hints[T.lessons?.hall??0];if(msg)next=true;else msg='Всё готово! Можно закончить обучение.'}else{msg='Мы достали последнюю порцию, и заготовка исчезла с полки. Теперь открой «Зал славы».';if(V==='home')target=a('achievements');else{msg+=' Он на главной.';target=a('home',N);if(N.hidden){target=null;jump='home'}}}}
  if(!msg){const dest=T.stage>=4?'freezer':T.stage>=2||S.plan[T.id]?'plan':'recipes';const title={recipes:'В рецепты',plan:'К плану',freezer:'К морозилке'}[dest];const names={recipes:'«Рецепты»',plan:'«План»',freezer:'«Морозилку»'};msg=`Вернись в ${names[dest]}.`;target=a(dest,N);if(N.hidden)target=null;if(!target)msg=`Нажми «${title}».`;jump=target?'':dest}guideLayer.dataset.jump=jump;
- guideLayer.classList.toggle('with-nav',!N.hidden);guideLayer.innerHTML=`${avatar(T.pet)}<div class="game-bubble"><div class="game-meta"><strong>${pets[T.pet]?.[0]||'Плюша'}</strong>${B('Выйти','leaveGuide','quiet game-exit')}</div>${next?B(`${E(msg)}<small aria-hidden="true">Тапни, чтобы продолжить ›</small>`,'guideNext','game-line','','aria-label="'+E(msg+' Далее')+'"'):`<p class="game-line" role="status">${E(msg)}</p>`}${guideLayer.dataset.jump?B({recipes:'В рецепты',plan:'К плану',freezer:'К морозилке',achievements:'Зал славы',home:'На главную'}[guideLayer.dataset.jump],guideLayer.dataset.jump,'quiet game-jump'):''}${T.stage===5&&V==='achievements'&&!next?B('Закончить обучение','guideResult','quiet game-jump'):''}</div>`;
- target?.classList.add('guide-target');if(reveal&&target&&!target.closest('nav')&&target!==N){requestAnimationFrame(()=>{if(!target.isConnected||!target.classList.contains('guide-target')||guideLayer.hidden||document.activeElement===target&&target.matches('input'))return;const r=target.getBoundingClientRect(),limit=guideLayer.getBoundingClientRect().top-10;if(r.bottom>limit||r.top<8)target.scrollIntoView({block:'center',behavior:'instant'});})}
+ guideLayer.classList.toggle('with-nav',!N.hidden);guideLayer.innerHTML=`${avatar(T.pet)}<div class="game-bubble"${next?' data-a="guideNext"':''}><div class="game-meta"><strong>${pets[T.pet]?.[0]||'Плюша'}</strong>${B('Выйти','leaveGuide','quiet game-exit')}</div><div class="update-tour-reply"><p class="game-line" role="status">${E(msg)}</p></div><div class="update-tour-controls">${next?B('Дальше ›','guideNext','quiet update-tour-next'):''}${jump?B({recipes:'В рецепты',plan:'К плану',freezer:'К морозилке',achievements:'Зал славы',home:'На главную'}[jump],jump,'quiet game-jump'):''}${T.stage===5&&V==='achievements'&&!next?B('Закончить обучение','guideResult','quiet game-jump'):''}</div></div>`;
+ target?.classList.add('guide-target');positionStartGuide();syncUpdateSpotlight();
+ if(reveal&&target&&!N.contains(target))requestAnimationFrame(()=>positionStartGuide(true));
 }
 const milestones=[1,5,10,25,50,100];
 const awardGroups={
@@ -405,6 +406,32 @@ function updateTourSlides(){return [
  ['Мой питомец','Здесь можно выбрать помощника, поменять его имя и наряд.','home','.pet-home-cover'],
  ...(seasonPhase()==='ended'?[]:[['Новогодний стол',seasonOpen()?'«Новогодний стол» уже начался! Загляни на обложку события, чтобы узнать подробности.':'«Новогодний стол» — новое событие на подходе! На обложке — отсчёт до начала. На старте откроется задание и можно будет узнать о призах.','home','.festival-cover']])
 ]}
+const updateSpotlight=document.createElement('div');
+updateSpotlight.id='update-spotlight';updateSpotlight.hidden=true;
+updateSpotlight.setAttribute('aria-hidden','true');document.body.append(updateSpotlight);
+function syncUpdateSpotlight(){
+ const active=!guideLayer.hidden&&!D.open&&(updateTourOrigin||T);
+ const target=active&&document.querySelector(updateTourOrigin?'.update-target':'.guide-target');
+ updateSpotlight.hidden=!active;
+ updateSpotlight.classList.toggle('without-target',!target);
+ if(!target)return;
+ const r=target.getBoundingClientRect();
+ Object.assign(updateSpotlight.style,{left:`${r.left}px`,top:`${r.top}px`,width:`${r.width}px`,height:`${r.height}px`,borderRadius:getComputedStyle(target.querySelector('.recipe-search input')||target).borderRadius});
+}
+function positionStartGuide(reveal=false){
+ if(!T||guideLayer.hidden||D.open)return;
+ const target=document.querySelector('.guide-target');
+ guideLayer.classList.remove('start-guide-above');
+ if(!target)return;
+ const r=target.getBoundingClientRect(),g=guideLayer.getBoundingClientRect();
+ if(r.top>=0&&r.bottom<=g.top-6)return;
+ if(r.top>=g.height+20&&r.bottom<=innerHeight){guideLayer.classList.add('start-guide-above');return;}
+ if(reveal&&!N.contains(target)&&!target.contains(document.activeElement)){
+  const center=Math.max(8,(g.top-r.height)/2);
+  scrollBy({top:r.top-center,behavior:'instant'});
+  positionStartGuide();syncUpdateSpotlight();
+ }
+}
 function positionUpdateTour(){
  if(!updateTourOrigin||D.open||guideLayer.hidden)return;
  const target=A.querySelector('.update-target');
@@ -430,17 +457,18 @@ function showUpdateTour(step){
  A.inert=N.inert=true;guideLayer.hidden=false;guideLayer.classList.add('with-nav','update-tour');guideLayer.classList.remove('update-tour-above');
  const pet=petOk(prefs.pet)?prefs.pet:'cap',last=step===slides.length-1;
  guideLayer.setAttribute('aria-label','Что нового в версии 6');
- guideLayer.innerHTML=`${avatar(pet)}<div class="game-bubble"><div class="game-meta"><strong>${E(petOk(prefs.pet)?petName():pets[pet][0])} · ${step+1}/${slides.length}</strong>${B('Пропустить','updateTourDone','quiet game-exit')}</div><strong class="update-tour-heading" id="update-tour-heading" tabindex="-1">${E(title)}</strong>${B(`${E(line)}<small>${last?'Готово':'Тапни, чтобы продолжить ›'}</small>`,last?'updateTourDone':'updateTourNext','game-line')}${step?B('Назад','updateTourBack','quiet update-tour-back'):''}</div>`;
- A.querySelector(selector)?.classList.add('update-target');positionUpdateTour();
+ guideLayer.innerHTML=`${avatar(pet)}<div class="game-bubble" data-a="${last?'updateTourDone':'updateTourNext'}"><div class="game-meta"><strong>${E(petOk(prefs.pet)?petName():pets[pet][0])} · ${step+1}/${slides.length}</strong>${B('Пропустить','updateTourDone','quiet game-exit')}</div><div class="update-tour-reply"><strong class="update-tour-heading" id="update-tour-heading" tabindex="-1">${E(title)}</strong><p class="game-line">${E(line)}</p></div><div class="update-tour-controls">${step?B('Назад','updateTourBack','quiet update-tour-back'):''}${B(last?'Готово':'Дальше ›',last?'updateTourDone':'updateTourNext','quiet update-tour-next')}</div></div>`;
+ A.querySelector(selector)?.classList.add('update-target');positionUpdateTour();syncUpdateSpotlight();
  $('update-tour-heading').focus({preventScroll:true});
 }
 function closeUpdateTour(restore=true){
  const origin=updateTourOrigin;if(!origin)return;
- updateTourOrigin=null;A.inert=N.inert=false;A.classList.remove('update-target-first');
+ updateTourOrigin=null;updateSpotlight.hidden=true;A.inert=N.inert=false;A.classList.remove('update-target-first');
  guideLayer.hidden=true;guideLayer.classList.remove('with-nav','update-tour','update-tour-above');guideLayer.setAttribute('aria-label','Помощник');
  if(restore){V=origin.v;I=origin.id;C=origin.c;render();scrollTo(0,origin.y);A.querySelector('[data-a=settings]')?.focus({preventScroll:true})}
 }
-addEventListener('resize',positionUpdateTour);
+addEventListener('resize',()=>{positionUpdateTour();positionStartGuide(true);syncUpdateSpotlight()});
+addEventListener('scroll',syncUpdateSpotlight,{passive:true});
 addEventListener('popstate',()=>{if(updateTourOrigin)closeUpdateTour(false)});
 addEventListener('keydown',e=>{if(updateTourOrigin&&e.key==='Escape'){e.preventDefault();closeUpdateTour()}});
 function maybeShowUpdateTour(){
