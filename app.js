@@ -137,7 +137,7 @@ let prefs=readLocal(PK)||{}, selected='',T=null,real=null,reaction='';
 const UPDATE_TOUR_KEY='prep-whats-new-6';
 const hadPreviousUse=prefs.started===true||valid(readLocal(K));
 const isInstalled=()=>navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
-let updateTourPending=hadPreviousUse&&isInstalled()&&!readLocal(UPDATE_TOUR_KEY), updateTourStep=0;
+let updateTourPending=hadPreviousUse&&isInstalled()&&!readLocal(UPDATE_TOUR_KEY), updateTourStep=0, updateTourOrigin=null;
 // New users already learn the new interface in onboarding, including after reinstalling the shortcut.
 if(!hadPreviousUse&&!readLocal(UPDATE_TOUR_KEY))writeLocal(UPDATE_TOUR_KEY,true);
 const petOk=k=>Object.hasOwn(pets,k);const avatar=(k=prefs.pet, winter=!T&&k===prefs.pet&&prefs.skin==='winter'&&S.holiday?.unlocked)=>{const key=petOk(k)?k:'cap';return `<span class="avatar" style="--pet-bg:${pets[key][2]}" aria-hidden="true"><svg viewBox="0 0 80 80" fill="#47323a">${parts[key]}${winter?winterArt:''}</svg></span>`};
@@ -326,19 +326,19 @@ const lights=()=>`<span class="festival-lights" aria-hidden="true">${'<i></i>'.r
 const firs=()=>`<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
 const seasonStars=()=>'<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
 function festivalCard(data=S){const h=data.holiday;
- if(seasonPhase()==='upcoming')return `<section class="home-cover festival festival-cover festival-upcoming" aria-labelledby="upcoming-title">${lights()}${firs()}${seasonSnow(14)}<div class="festival-copy"><small class="season-eyebrow">Предстоящее событие</small><strong id="upcoming-title">Новогодний стол</strong><small>Старт: <time datetime="2026-12-20">20 декабря 2026</time></small>${seasonClock()}<small>Награда: Новогодний наряд</small></div>${festivalArt()}</section>`;
+ if(seasonPhase()==='upcoming')return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Предстоящее событие</small><strong>Новогодний стол</strong><small>Старт: <time datetime="2026-12-20">20 декабря 2026</time></small>${seasonClock()}</span>${festivalArt()}`,'season','home-cover festival festival-cover festival-upcoming');
  if(!seasonOpen())return '';
  return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
 }
 function profileCover(data){
  const name=cleanUserName(prefs.userName), recipes=data.recipes.length, stocks=Object.keys(data.stock).length;
- return B(`<span class="profile-top"><span><small>Мой профиль</small><strong>${name?E(name):'Добавить имя'}</strong></span><span aria-hidden="true">›</span></span><span class="profile-stats"><span><b>${recipes}</b> Рецепты</span><span><b>${stocks}</b> Заготовки в морозилке</span></span>`,'profile','home-cover profile-cover');
+ return B(`<span class="profile-top"><span><small>Мой профиль</small><strong>${name?E(name):'Добавить имя'}</strong></span></span><span class="profile-stats"><span><b>${recipes}</b> Рецепты</span><span><b>${stocks}</b> Заготовки в морозилке</span></span>`,'profile','home-cover profile-cover');
 }
 function homeTips(){return [['profile','В профиле видно твоё имя и сколько у тебя рецептов и заготовок.'],['petSettings','А здесь можно поменять моё имя и наряд.'],...(seasonOpen()?[['season','На главной сейчас «Новогодний стол». Загляни туда после обучения, если захочешь получить наряд.']]:[])];}
 function home(){
  const data=T?real:S,a=data.awards, next=Object.entries(awardGroups).flatMap(([key,[, , ,names]])=>{const value=key==='recipes'?a.recipes.length:a[key],j=milestones.findIndex(x=>x>value);return j<0?[]:[{value,total:milestones[j],name:names[j]}]}).sort((a,b)=>a.total-a.value-(b.total-b.value))[0];
  const medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0);
- return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${100*medals/24}%"></i></span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small>${petOk(prefs.pet)?`<small class="pet-home-detail">Наряд: ${prefs.skin==='winter'&&data.holiday.unlocked?'новогодний':'обычный'}</small>`:''}</span></span>`,'petSettings','home-cover pet-home-cover')}</div>`;
+ return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${100*medals/24}%"></i></span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>${petOk(prefs.pet)?E(petName()):'Выбрать питомца'}</strong>${petOk(prefs.pet)?`<small>${E(pets[prefs.pet][1])}</small>`:''}${petOk(prefs.pet)?`<small class="pet-home-detail">Наряд: ${prefs.skin==='winter'&&data.holiday.unlocked?'новогодний':'обычный'}</small>`:''}</span></span>`,'petSettings','home-cover pet-home-cover')}</div>`;
 }
 function seasonView(){const h=S.holiday;
  if(!seasonOpen())return H('Новогодний стол','home')+`<p>${seasonPhase()==='ended'?'Событие завершилось.':'Событие начнётся 20 декабря.'}</p>`;
@@ -365,7 +365,7 @@ function petSettings(){
 }
 
 function onExtra(a,id,b,e){switch(a){
-case 'season':if(!T&&seasonOpen())go('season');return true;
+case 'season':if(!T){if(seasonOpen())go('season');else if(seasonPhase()==='upcoming')toast('Событие станет доступно 20 декабря.')}return true;
 case 'seasonPick':if(!T&&seasonOpen()&&!S.holiday.unlocked)pickSeason();return true;
 case 'seasonRecipes':D.close();go('recipes');return true;
 case 'petSettings':if(!T)petSettings();return true;
@@ -382,9 +382,9 @@ case 'achievements':if(!T||(T.stage===5&&V==='home'&&(T.homeTip??0)>=homeTips().
 case 'guideResult':if(T?.stage===5)tutorialEnd();return true;
 case 'startGuide':if(!T)openAfterName('learn');return true;
 case 'showUpdateTour':if(!T)showUpdateTour(0);return true;
-case 'updateTourNext':if(D.matches('.update-tour'))showUpdateTour(updateTourStep+1);return true;
-case 'updateTourBack':if(D.matches('.update-tour'))showUpdateTour(updateTourStep-1);return true;
-case 'updateTourDone':if(D.matches('.update-tour'))D.close();return true;
+case 'updateTourNext':if(updateTourOrigin)showUpdateTour(updateTourStep+1);return true;
+case 'updateTourBack':if(updateTourOrigin)showUpdateTour(updateTourStep-1);return true;
+case 'updateTourDone':if(updateTourOrigin)closeUpdateTour();return true;
 case 'guideNext':guideNext();return true;
 case 'leaveGuide':confirmSheet('Выйти из обучения?','discardGuide','Выйти без сохранения','Пробные изменения не попадут в твои данные.');return true;
 case 'keepGuide':if(T?.stage===5)leaveTraining(true);return true;
@@ -399,22 +399,55 @@ case 'close':if(D.classList.contains('welcome')||D.classList.contains('tutorial-
 default:return false;}}
 D.addEventListener('cancel',e=>{if(D.matches('.welcome,.tutorial-result'))e.preventDefault()});
 function updateTourSlides(){return [
- ['Главная и профиль','Твоё имя, рецепты и заготовки в морозилке теперь видно на главной — всё на одном экране. Нажми «Мой профиль», чтобы поменять имя.'],
- ['Поиск рецептов','Открой «Рецепты» и введи часть названия в строку «Найти рецепт». Список сразу покажет подходящие блюда.'],
- ['Зал славы','Зал славы теперь открывается с главной. На карточке видно, сколько медалей уже собрано и какая цель следующая.'],
- ['Мой питомец','Здесь можно выбрать помощника, поменять его имя и наряд. В начале обычного обучения мы знакомимся, а новые подсказки помогают освоиться с интерфейсом.'],
- ['Новогодний стол', `${seasonPhase()==='ended'?'Событие уже закончилось, а полученный наряд остался у питомца. ':''}До старта на праздничной обложке видно «До начала». Когда событие открывается, там видно, сколько осталось до конца. Выбери три разных рецепта внутри события и заверши готовку каждого — получишь новогодний наряд.`]
+ ['Главная и профиль','Твоё имя, рецепты и заготовки в морозилке теперь видно на главной — всё на одном экране. Нажми «Мой профиль», чтобы поменять имя.','home','.profile-cover'],
+ ['Поиск рецептов','Открой «Рецепты» и введи часть названия в строку «Найти рецепт». Список сразу покажет подходящие блюда.','recipes','.recipe-search'],
+ ['Зал славы','Зал славы теперь открывается с главной. На карточке видно, сколько медалей уже собрано и какая цель следующая.','home','.hall-cover'],
+ ['Мой питомец','Здесь можно выбрать помощника, поменять его имя и наряд.','home','.pet-home-cover'],
+ ...(seasonPhase()==='ended'?[]:[['Новогодний стол',seasonOpen()?'«Новогодний стол» уже начался! Загляни на обложку события, чтобы узнать подробности.':'«Новогодний стол» — новое событие на подходе! На обложке — отсчёт до начала. На старте откроется задание и можно будет узнать о призах.','home','.festival-cover']])
 ]}
+function positionUpdateTour(){
+ if(!updateTourOrigin||D.open||guideLayer.hidden)return;
+ const target=A.querySelector('.update-target');
+ if(!target)return;
+ guideLayer.classList.remove('update-tour-above');guideLayer.classList.add('with-nav');
+ A.classList.remove('update-target-first');
+ const r=target.getBoundingClientRect(), h=guideLayer.offsetHeight;
+ if(r.bottom+8<=guideLayer.getBoundingClientRect().top)return;
+ const inset=parseFloat(getComputedStyle(A).paddingTop)-25;
+ if(r.top>=h+20+inset){guideLayer.classList.add('update-tour-above');return}
+ guideLayer.classList.remove('with-nav');
+ if(r.bottom+8>guideLayer.getBoundingClientRect().top){
+  if(V==='home')A.classList.add('update-target-first');
+  else target.scrollIntoView({block:'start'});
+ }
+}
 function showUpdateTour(step){
- const slides=updateTourSlides(),[title,line]=slides[step];updateTourStep=step;
- sheet('Что нового в версии 6',`<div class="update-tour-progress">Шаг ${step+1} из ${slides.length}</div><h3 tabindex="-1" id="update-tour-heading">${E(title)}</h3>${petOk(prefs.pet)?speech(line):`<p>${E(line)}</p>`}<div class="update-tour-actions">${act(step===slides.length-1?'Готово':'Дальше',step===slides.length-1?'updateTourDone':'updateTourNext')}${step>0?act('Назад','updateTourBack','soft'):''}${step<slides.length-1?act('Пропустить','updateTourDone','soft'):''}</div>`,'update-tour');
+ const slides=updateTourSlides(), slide=slides[step];if(!slide)return;
+ if(!updateTourOrigin)updateTourOrigin={v:V,id:I,c:C,y:scrollY};
+ if(D.open)D.close();
+ const [title,line,view,selector]=slide;updateTourStep=step;
+ V=view;I='';C='solo';render();scrollTo(0,0);
+ A.inert=N.inert=true;guideLayer.hidden=false;guideLayer.classList.add('with-nav','update-tour');guideLayer.classList.remove('update-tour-above');
+ const pet=petOk(prefs.pet)?prefs.pet:'cap',last=step===slides.length-1;
+ guideLayer.setAttribute('aria-label','Что нового в версии 6');
+ guideLayer.innerHTML=`${avatar(pet)}<div class="game-bubble"><div class="game-meta"><strong>${E(petOk(prefs.pet)?petName():pets[pet][0])} · ${step+1}/${slides.length}</strong>${B('Пропустить','updateTourDone','quiet game-exit')}</div><strong class="update-tour-heading" id="update-tour-heading" tabindex="-1">${E(title)}</strong>${B(`${E(line)}<small>${last?'Готово':'Тапни, чтобы продолжить ›'}</small>`,last?'updateTourDone':'updateTourNext','game-line')}${step?B('Назад','updateTourBack','quiet update-tour-back'):''}</div>`;
+ A.querySelector(selector)?.classList.add('update-target');positionUpdateTour();
  $('update-tour-heading').focus({preventScroll:true});
 }
+function closeUpdateTour(restore=true){
+ const origin=updateTourOrigin;if(!origin)return;
+ updateTourOrigin=null;A.inert=N.inert=false;A.classList.remove('update-target-first');
+ guideLayer.hidden=true;guideLayer.classList.remove('with-nav','update-tour','update-tour-above');guideLayer.setAttribute('aria-label','Помощник');
+ if(restore){V=origin.v;I=origin.id;C=origin.c;render();scrollTo(0,origin.y);A.querySelector('[data-a=settings]')?.focus({preventScroll:true})}
+}
+addEventListener('resize',positionUpdateTour);
+addEventListener('popstate',()=>{if(updateTourOrigin)closeUpdateTour(false)});
+addEventListener('keydown',e=>{if(updateTourOrigin&&e.key==='Escape'){e.preventDefault();closeUpdateTour()}});
 function maybeShowUpdateTour(){
  if(!updateTourPending||T||D.open||!prefs.started||!cleanUserName(prefs.userName))return;
  updateTourPending=false;writeLocal(UPDATE_TOUR_KEY,true);showUpdateTour(0);
 }
-D.addEventListener('close',()=>{if(!D.open){renderGuide();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd();else maybeShowUpdateTour()}});
+D.addEventListener('close',()=>{if(!D.open&&!updateTourOrigin){renderGuide();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd();else maybeShowUpdateTour()}});
 initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(!cleanUserName(prefs.userName))profileEditor('home');else if(T?.stage===5&&T.result)tutorialEnd();else maybeShowUpdateTour();
 
 if('serviceWorker' in navigator && /^(https?:)$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
@@ -422,6 +455,7 @@ if('serviceWorker' in navigator && /^(https?:)$/.test(location.protocol))navigat
 // Update the calendar label without interrupting a selection or restarting animations.
 let lastSeasonPhase=seasonPhase();
 function refreshSeason(){
+ if(updateTourOrigin)return;
  const phase=seasonPhase();
  if(phase!==lastSeasonPhase){
   if(!T&&['home','season'].includes(V)){if(D.open)return;render()}
