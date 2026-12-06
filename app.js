@@ -37,7 +37,7 @@ if(V==='plan')out=H('План готовки','',settingsButton())+P().map(([id,
 if(V==='cart'){let items=buys(),done=items.filter(x=>S.checks[x.k]).length;out=H('Список покупок','plan',B('⋯','cartMenu','quiet','','aria-label="Меню корзины"'))+`<div class="sub">Куплено ${done} из ${items.length}</div>`+items.map(x=>check(G(x.i).name,`${fmt(x.q)} ${x.u}`,'buy',x.k,S.checks[x.k])).join('')}
 if(V==='cookList')out=H('Готовка','plan')+P().map(([id,n])=>{let x=S.cooks['plan:'+id];return row(`<span class="grow"><strong>${E(R(id).name)}</strong><small>${n} шт.${x?.done?' · Готово':x?.marks.length?' · Продолжить':''}</small></span>›`,'cookPlan',id)}).join('');
 if(V==='cook'&&r){let x=S.cooks[ck()],n=C==='plan'?(x?.n||S.plan[I]||r.n):r.n;out=H(r.name,C==='plan'?'cookList':'recipeBack')+cookProgress(x?.marks.length||0,r.steps.length)+`<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r,n)}</details>`+r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')+act('Завершить готовку','finish')}
-if(V==='home')out=home();if(V==='season'&&!T)out=seasonView();if(V==='freezer')out=freezer();if(V==='achievements')out=achievements();N.dataset.active=V;A.dataset.view=V;A.innerHTML=out||H('Рецепты','recipes');renderGuide();}
+if(V==='home')out=home();if(V==='season'&&!T)out=seasonView();if(V==='freezer')out=freezer();if(V==='achievements')out=achievements();N.dataset.active=V;A.dataset.view=V;document.body.classList.toggle('season-page',V==='season'&&!T);A.innerHTML=out||H('Рецепты','recipes');renderGuide();}
 const field=(name,label,min,max,val='')=>`<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" required min="${min}" max="${max}" value="${E(val)}"></label>`;
 const submit=t=>`<button class="primary action">${t}</button>`;
 function search(){sheet('Ингредиенты',`<div class="catalog-controls"><input id="q" class="wide" type="search" placeholder="Поиск" aria-label="Поиск ингредиента" autocomplete="off" enterkeyhint="search">${B('+ Добавить новый','custom','quiet wide')}</div><div id="results"></div>`,'catalog-sheet');results()}
@@ -55,7 +55,7 @@ function finishMark(frozen=false){const id=I,planned=C==='plan';const count=!pla
  if(!T&&count){const a=awardState(),earned=[newMedal('cooking',++a.cooking)];if(frozen)earned.push(newMedal('freezer',++a.freezer));
  const completed=planned&&P().length>0&&P().every(([k])=>S.cooks['plan:'+k]?.done);
  if(completed&&!a.planCounted){a.planCounted=true;earned.push(newMedal('plan',++a.plan))}
- const holidayWon=seasonFinish(id);noteAwards(earned,holidayWon?'Праздничный стол готов!':completed?'Весь план готов!':frozen?'Блюдо готово и порции в морозилке!':'Блюдо готово!',holidayWon?'Наряд «Колпак и шарф» ждёт на главной.':completed?'Можно отдохнуть или собрать новый план.':frozen?'Теперь под рукой есть запас.':'Если есть другие блюда, можно вернуться к плану.');
+ const holidayWon=seasonFinish(id);noteAwards(earned,holidayWon?'Праздничный стол готов!':completed?'Весь план готов!':frozen?'Блюдо готово и порции в морозилке!':'Блюдо готово!',holidayWon?'Новогодний наряд ждёт на главной.':completed?'Можно отдохнуть или собрать новый план.':frozen?'Теперь под рукой есть запас.':'Если есть другие блюда, можно вернуться к плану.');
  if(holidayWon&&(!petOk(prefs.pet)||prefs.talk===false))toast('Праздничный стол готов! Наряд открыт.');
  }return {id,planned}}
 
@@ -263,9 +263,20 @@ function noteAwards(titles,congrats,tip){
  el.hidden=false;praiseTimer=setTimeout(()=>{el.hidden=true},7400);
 }
 const holidayStart=new Date(2026,11,20), holidayEnd=new Date(2027,0,11);
-let seasonPreview=false;
-const seasonLive=()=>{const now=new Date();return now>=holidayStart&&now<holidayEnd};
-const seasonOpen=()=>seasonLive()||seasonPreview;
+// This test build allows early access; the published date range stays visible.
+const seasonEarlyAccess=true;
+const seasonPhase=(now=new Date())=>now>=holidayEnd?'ended':now>=holidayStart?'live':seasonEarlyAccess?'test':'upcoming';
+const seasonOpen=()=>['live','test'].includes(seasonPhase());
+const seasonDates='20 декабря 2026 — 10 января 2027';
+const daysWord=n=>({one:'день',few:'дня',many:'дней',other:'дня'})[new Intl.PluralRules('ru').select(n)];
+function seasonTime(now=new Date()){
+ const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+ const days=(day(holidayEnd)-day(now))/86400000;
+ if(days<=0)return 'Событие завершилось';
+ if(days===1)return 'Последний день';
+ return `До конца: ${days} ${daysWord(days)}`;
+}
+const seasonClock=()=>`<span class="season-clock" data-season-clock>${seasonTime()}</span>`;
 function initSeason(data){
  const old=isObj(data.holiday)?data.holiday:{};
  const ids=x=>Array.isArray(x)?[...new Set(x.filter(idok))].slice(0,3):[];
@@ -283,19 +294,29 @@ function setPetPrefs(next){if(!writeLocal(PK,next))return false;prefs=next;rende
 const winterArt='<path d="M22 30Q28 9 44 12Q58 13 61 24L55 29Z" fill="#bd293e"/><path d="m21 30 33-4" stroke="#fff8ed" stroke-width="6" stroke-linecap="round"/><circle cx="61" cy="24" r="4.7" fill="#fff8ed"/><path d="M22 60q17 8 36 0m-9 5 1 11m6-12 3 10" fill="none" stroke="#b8273c" stroke-width="6" stroke-linecap="round"/>';
 const festivalArt=()=>`<span class="festival-art" aria-hidden="true">${avatar(undefined,true)}${Array.from({length:6},(_,i)=>`<i style="--i:${i}">✦</i>`).join('')}</span>`;
 const lights=()=>`<span class="festival-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
-function festivalCard(){const h=S.holiday;
- if(!seasonOpen())return B('<strong>🎄 Предпросмотр «Новогоднего стола»</strong><small>Проверить событие вне дат сезона</small>','previewSeason','home-cover');
- return B(`${lights()}<span class="festival-copy"><small>${seasonLive()?'20 декабря — 10 января':'Тестовый режим'}</small><strong>Новогодний стол</strong><span>${h.unlocked?'Праздничный стол готов!':'Приготовь 3 разных блюда'}</span><span>${h.done.length} из 3 · Наряд «Колпак и шарф»</span><b>${h.unlocked?'Примерить наряд':h.picks.length?'Мои праздничные блюда':'Выбрать блюда'} ›</b></span>${festivalArt()}`,'season','home-cover festival');
+const firs=()=>`<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
+const seasonStars=()=>'<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
+function festivalCard(){const h=S.holiday;if(!seasonOpen())return '';
+ return B(`${lights()}${firs()}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
 }
 function home(){
  const data=T?real:S,a=data.awards, next=Object.entries(awardGroups).flatMap(([key,[, , ,names]])=>{const value=key==='recipes'?a.recipes.length:a[key],j=milestones.findIndex(x=>x>value);return j<0?[]:[{value,total:milestones[j],name:names[j]}]}).sort((a,b)=>a.total-a.value-(b.total-b.value))[0];
  const medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0);
  return H('Главная','',settingsButton())+`<div class="home-stack">${T?'':festivalCard()}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${T?'':B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small></span></span>`,'petSettings','home-cover')}</div>`;
 }
-function seasonView(){const h=S.holiday, title=H('Новогодний стол','home');
- if(!seasonOpen())return title+'<p>Событие сейчас не идёт.</p>';
- const list=h.picks.map(id=>`<li><strong>${E(R(id)?.name??'Удалённый рецепт')}</strong><span>${h.done.includes(id)?'Готово ✓':'Ещё не готово'}</span>${!h.done.includes(id)&&R(id)?B('К рецепту','recipe','quiet',id):''}</li>`).join('');
- return title+`<section class="festival festival-detail${h.unlocked?' festival-won':''}">${lights()}<div class="festival-copy"><strong>${h.unlocked?'Праздничный стол готов!':'Приготовь 3 разных блюда'}</strong><span>${seasonLive()?'До 10 января 2027 включительно':'Тестовый режим · Вне дат сезона'}</span><span>${h.done.length} из 3 готово</span><span>Награда: «Колпак и шарф»</span></div>${festivalArt()}</section>${list?`<ul class="season-list">${list}</ul>`:''}${h.unlocked?act(petOk(prefs.pet)?'Примерить наряд':'Выбрать питомца','tryWinter'):'<p>Выбери три рецепта. Блюдо засчитается, когда завершишь готовку. Замораживать не нужно.</p>'+act(h.picks.length?'Изменить выбор':'Выбрать блюда','seasonPick')}`;
+function seasonView(){const h=S.holiday;
+ if(!seasonOpen())return H('Новогодний стол','home')+`<p>${seasonPhase()==='ended'?'Событие завершилось.':'Событие начнётся 20 декабря.'}</p>`;
+ const list=h.picks.map(id=>`<li><strong>${E(R(id)?.name??'Удалённый рецепт')}</strong><span class="dish-state${h.done.includes(id)?' dish-done':''}">${h.done.includes(id)?'Готово ✓':'Ещё не готово'}</span>${!h.done.includes(id)&&R(id)?B('К рецепту','recipe','quiet',id):''}</li>`).join('');
+ const won=h.unlocked;
+ return `<div class="season-layout${won?' festival-won':''}">
+ <div class="season-hero">${lights()}${firs()}${B('‹','home','season-back','','aria-label="На главную"')}
+ ${seasonStars()}<div class="season-eyebrow">Зимний сезон · 2026–2027</div><h1>Новогодний стол</h1>
+ <div class="season-date">${seasonDates}</div>${seasonClock()}${seasonPhase()==='test'?'<small class="season-early">В тестовой сборке можно начать раньше</small>':''}
+ ${festivalArt()}<div class="season-reward"><span>🎁 ${won?'Награда получена':'Награда за три блюда'}</span><strong>Новогодний наряд</strong></div></div>
+ <section class="season-task"><h2>${won?'Праздничный стол готов!':'Три блюда к празднику'}</h2>
+ <div class="season-progress"><progress max="3" value="${h.done.length}" aria-label="Готовые блюда"></progress><strong>${h.done.length} из 3</strong></div>
+ ${won?'':'<ol class="season-steps"><li>Выбери три разных рецепта.</li><li>Приготовь блюда и каждый раз нажимай «Завершить готовку».</li><li>В морозилку убирать не нужно.</li></ol>'}
+ ${list?`<ul class="season-list">${list}</ul>`:''}${won?act(petOk(prefs.pet)?'Примерить наряд':'Выбрать питомца','tryWinter'):act(h.picks.length?'Изменить выбор':'Выбрать блюда','seasonPick')}</section></div>`;
 }
 function pickSeason(){const h=S.holiday, free=S.recipes.filter(r=>!h.done.includes(r.id)), needed=3-h.done.length;
  if(free.length<needed){sheet('Выбрать блюда',`<p>Нужно ещё ${needed-free.length} рецептов, чтобы набрать три блюда.</p>${act('Открыть рецепты','seasonRecipes')}`);return}
@@ -304,11 +325,10 @@ function pickSeason(){const h=S.holiday, free=S.recipes.filter(r=>!h.done.includ
 function petSettings(){
  if(!petOk(prefs.pet)){choose(true);return}
  const winter=S.holiday.unlocked, on=prefs.talk!==false;
- sheet('Мой питомец',`<div class="pet-cover">${avatar()}<strong>${E(petName())}</strong></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet]??'')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="">Обычный</option>${winter?`<option value="winter" ${prefs.skin==='winter'?'selected':''}>Колпак и шарф</option>`:''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца','changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>','toggleTalk','setting-row','','role="switch" aria-checked="'+on+'"')}</div>`);
+ sheet('Мой питомец',`<div class="pet-cover">${avatar()}<strong>${E(petName())}</strong></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet]??'')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="">Обычный</option>${winter?`<option value="winter" ${prefs.skin==='winter'?'selected':''}>Новогодний наряд</option>`:''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца','changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>','toggleTalk','setting-row','','role="switch" aria-checked="'+on+'"')}</div>`);
 }
 
 function onExtra(a,id,b,e){switch(a){
-case 'previewSeason':if(!T){seasonPreview=true;go('season')}return true;
 case 'season':if(!T&&seasonOpen())go('season');return true;
 case 'seasonPick':if(!T&&seasonOpen()&&!S.holiday.unlocked)pickSeason();return true;
 case 'seasonRecipes':D.close();go('recipes');return true;
@@ -341,3 +361,16 @@ D.addEventListener('close',()=>{if(!D.open){renderGuide();if(!prefs.started)choo
 initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd();
 
 if('serviceWorker' in navigator && /^(https?:)$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// Update the calendar label without interrupting a selection or restarting animations.
+let lastSeasonPhase=seasonPhase();
+function refreshSeason(){
+ const phase=seasonPhase();
+ if(phase!==lastSeasonPhase){
+  if(!T&&['home','season'].includes(V)){if(D.open)return;render()}
+  lastSeasonPhase=phase;
+ }
+ for(const label of A.querySelectorAll('[data-season-clock]'))label.textContent=seasonTime();
+}
+setInterval(refreshSeason,30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSeason()});
