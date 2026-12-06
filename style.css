@@ -134,8 +134,8 @@ main[data-view=season]{padding-block:calc(12px + env(safe-area-inset-top)) calc(
 
 /* Keep the home dashboard within the portrait screen without clipping cards. */
 body:has(main[data-view=home]){min-height:100dvh}
-main[data-view=home]{min-height:0;padding-block:calc(8px + env(safe-area-inset-top)) calc(76px + env(safe-area-inset-bottom))}
-main[data-view=home]>header{min-height:42px;margin-bottom:8px}
+main[data-view=home]{min-height:0;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+main[data-view=home]>header{margin-bottom:8px}
 main[data-view=home] .home-stack{gap:8px}
 main[data-view=home] .home-cover{padding:9px 12px;gap:4px;line-height:1.2}
 main[data-view=home] .festival-cover{padding:22px 12px 10px}
@@ -169,3 +169,29 @@ main[data-view=home] .pet-cover .avatar{width:40px;height:40px}
  main[data-view=home] .home-stack{grid-auto-flow:dense;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
  main[data-view=home] .festival-cover{grid-column:2;grid-row:1/span 3}
 }
+@media(max-height:590px){
+ main[data-view=home] .home-cover{padding-block:6px}
+ main[data-view=home] .festival-cover{padding-block:19px 7px}
+ main[data-view=home] .home-stack{gap:5px}
+}
+
+/* Use spare vertical space on taller screens, keeping the compact fallback. */
+.home-medal-track,.pet-home-detail{display:none!important}
+@media(min-height:700px) and (orientation:portrait){
+ main[data-view=home]{display:flex;flex-direction:column;min-height:100dvh}
+ main[data-view=home]>header{flex:none;margin-bottom:12px}
+ main[data-view=home] .home-stack{flex:1;gap:12px}
+ main[data-view=home] .home-cover{align-content:center;gap:7px;padding-inline:16px}
+ main[data-view=home] .festival-cover{padding-block:25px 11px}
+ main[data-view=home] .profile-stats{margin-top:4px}
+ main[data-view=home] .pet-cover .avatar{width:52px;height:52px}
+ main[data-view=home] .pet-home-detail{display:block!important;margin-top:4px}
+ .home-medal-track{display:block!important;height:6px;border-radius:99px;background:#ead5aa;overflow:hidden}
+ .home-medal-track i{display:block;width:var(--medals);height:100%;background:#a76c31;border-radius:inherit}
+}
+
+.update-tour-progress{font-size:.82rem;font-weight:700;color:var(--wine)}
+.update-tour h3{margin:6px 0 12px;font-size:1.2rem}
+.update-tour-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.update-tour-actions .action{margin:0;flex:1 1 100px}
+.update-tour-actions .primary{flex-basis:100%}

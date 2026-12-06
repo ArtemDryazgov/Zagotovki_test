@@ -134,6 +134,12 @@ function writeLocal(key,data){try{localStorage.setItem(key,JSON.stringify(data))
 const pets={cap:['Плюша','Капибара','#f5ddbf'],peng:['Пломбир','Пингвин','#d9edf5'],panda:['Паприка','Красная панда','#f6d8ce']};
 const parts={cap:'<circle cx="23" cy="22" r="8" fill="#936449"/><circle cx="55" cy="22" r="8" fill="#936449"/><path d="M13 48Q13 24 38 23q26 0 29 24 1 19-28 19T13 48" fill="#be8a5e"/><ellipse cx="40" cy="50" rx="15" ry="12" fill="#dba982"/><circle cx="27" cy="41" r="2.6"/><circle cx="52" cy="41" r="2.6"/><path d="M35 49q5-4 10 0l-5 3Z"/><path d="M37 56q3 2 6 0" fill="none" stroke="#47323a" stroke-width="2"/>',peng:'<ellipse cx="40" cy="43" rx="24" ry="28" fill="#354358"/><path d="M20 45q-9 4-10 13 7 2 14-6m35-7q10 4 11 13-7 2-14-6" fill="#354358"/><path d="M22 42q0-14 12-15 5 0 6 4 2-4 7-4 11 1 11 15 0 20-18 21T22 42" fill="#fff8eb"/><circle cx="33" cy="40" r="2.5"/><circle cx="47" cy="40" r="2.5"/><path d="M34 46q6-4 12 0l-6 7Z" fill="#e79a4b"/><path d="M25 67h10m10 0h10" stroke="#e79a4b" stroke-width="5" stroke-linecap="round"/>',panda:'<path d="M19 37Q7 23 19 15q10-3 15 14m27 8q12-14 0-22-10-3-15 14" fill="#a84e36"/><path d="M20 30q-5-8 0-10 5-1 9 8m31 2q5-8 0-10-5-1-9 8" fill="#fff0dc"/><path d="M13 46q0-22 27-22t27 22q0 19-27 20T13 46" fill="#d37952"/><path d="M14 49q9 0 13-8 6 1 7 10l6 3 6-3q1-9 7-10 4 8 13 8-5 15-26 15T14 49" fill="#fff0dc"/><circle cx="28" cy="42" r="2.7"/><circle cx="52" cy="42" r="2.7"/><path d="M35 51q5-3 10 0l-5 4Z"/><path d="M37 58q3 2 6 0" fill="none" stroke="#47323a" stroke-width="2"/>'};
 let prefs=readLocal(PK)||{}, selected='',T=null,real=null,reaction='';
+const UPDATE_TOUR_KEY='prep-whats-new-6';
+const hadPreviousUse=prefs.started===true||valid(readLocal(K));
+const isInstalled=()=>navigator.standalone===true||matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)').matches;
+let updateTourPending=hadPreviousUse&&isInstalled()&&!readLocal(UPDATE_TOUR_KEY), updateTourStep=0;
+// New users already learn the new interface in onboarding, including after reinstalling the shortcut.
+if(!hadPreviousUse&&!readLocal(UPDATE_TOUR_KEY))writeLocal(UPDATE_TOUR_KEY,true);
 const petOk=k=>Object.hasOwn(pets,k);const avatar=(k=prefs.pet, winter=!T&&k===prefs.pet&&prefs.skin==='winter'&&S.holiday?.unlocked)=>{const key=petOk(k)?k:'cap';return `<span class="avatar" style="--pet-bg:${pets[key][2]}" aria-hidden="true"><svg viewBox="0 0 80 80" fill="#47323a">${parts[key]}${winter?winterArt:''}</svg></span>`};
 const speech=(s,k=prefs.pet)=>`<div class="speech">${avatar(k)}<div><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const settingsButton=()=>B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="#fff6eb"/><circle cx="16" cy="12" r="2" fill="#fff6eb"/><circle cx="10" cy="18" r="2" fill="#fff6eb"/></svg>','settings','quiet icon-button','','aria-label="Настройки"');
@@ -167,10 +173,10 @@ const settingRow=(label,a)=>B(`<span class="setting-label">${label}</span><span 
 function settings(){
  if(T){sheet('Пробное обучение',`<div class="setting-group">${settingRow('Продолжить','close')}${settingRow('Выйти без сохранения','leaveGuide')}</div>`);return}
  
- sheet('Настройки',`<div class="setting-group">${settingRow('Пройти обучение','startGuide')}${settingRow('Резервная копия','backup')}</div>`)
+ sheet('Настройки',`<div class="setting-group">${settingRow('Пройти обучение','startGuide')}${settingRow('Что нового в версии 6','showUpdateTour')}${settingRow('Резервная копия','backup')}</div>`)
 }
 function tutorialEnd(){T.result=true;save();let had=real.recipes.length||real.custom.length||Object.keys(real.stock).length;sheet('Пробная готовка закончена!',speech('Ты прошёл весь путь от рецепта до морозилки! Теперь можно начать со своих заготовок.',T.pet)+act(had?'Оставить пробный рецепт':'Оставить пробный рецепт','keepGuide')+act(had?'Вернуться к моим данным':'Начать с пустого','discardGuide','soft'),'tutorial-result')}
-function leaveTraining(keep){if(keep){const merged={...real,recipes:[...real.recipes,...S.recipes],custom:[...real.custom,...S.custom]};if(!writeLocal(K,merged))return;real=merged}S=real;real=null;T=null;draft=null;undo=null;clearTimeout(timeout);$('toast').hidden=true;try{localStorage.removeItem(TK)}catch{}D.close();go('home','','solo',true)}
+function leaveTraining(keep){if(keep){const merged={...real,recipes:[...real.recipes,...S.recipes],custom:[...real.custom,...S.custom]};if(!writeLocal(K,merged))return;real=merged}S=real;real=null;T=null;draft=null;undo=null;clearTimeout(timeout);$('toast').hidden=true;try{localStorage.removeItem(TK)}catch{}D.close();go('home','','solo',true);maybeShowUpdateTour()}
 const guideLayer=document.createElement('aside');guideLayer.id='game-guide';guideLayer.setAttribute('aria-label','Помощник');guideLayer.hidden=true;document.body.append(guideLayer);
 const intro=[
  ['recipes',()=>{const name=cleanUserName(prefs.userName);return `${name?'Приятно познакомиться, '+name+'! ':''}Это приложение для домашних заготовок.`},''],
@@ -281,6 +287,10 @@ const seasonDates='20 декабря 2026 — 10 января 2027';
 const daysWord=n=>({one:'день',few:'дня',many:'дней',other:'дня'})[new Intl.PluralRules('ru').select(n)];
 function seasonTime(now=new Date()){
  const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+ if(seasonPhase(now)==='upcoming'){
+  const days=(day(holidayStart)-day(now))/86400000;
+  return `До начала: ${days} ${daysWord(days)}`;
+ }
  const days=(day(holidayEnd)-day(now))/86400000;
  if(days<=0)return 'Событие завершилось';
  if(days===1)return 'Последний день';
@@ -315,7 +325,9 @@ const seasonSnow=count=>`<span class="season-snow" aria-hidden="true">${Array.fr
 const lights=()=>`<span class="festival-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
 const firs=()=>`<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
 const seasonStars=()=>'<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
-function festivalCard(data=S){const h=data.holiday;if(!seasonOpen())return '';
+function festivalCard(data=S){const h=data.holiday;
+ if(seasonPhase()==='upcoming')return `<section class="home-cover festival festival-cover festival-upcoming" aria-labelledby="upcoming-title">${lights()}${firs()}${seasonSnow(14)}<div class="festival-copy"><small class="season-eyebrow">Предстоящее событие</small><strong id="upcoming-title">Новогодний стол</strong><small>Старт: <time datetime="2026-12-20">20 декабря 2026</time></small>${seasonClock()}<small>Награда: Новогодний наряд</small></div>${festivalArt()}</section>`;
+ if(!seasonOpen())return '';
  return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
 }
 function profileCover(data){
@@ -326,7 +338,7 @@ function homeTips(){return [['profile','В профиле видно твоё и
 function home(){
  const data=T?real:S,a=data.awards, next=Object.entries(awardGroups).flatMap(([key,[, , ,names]])=>{const value=key==='recipes'?a.recipes.length:a[key],j=milestones.findIndex(x=>x>value);return j<0?[]:[{value,total:milestones[j],name:names[j]}]}).sort((a,b)=>a.total-a.value-(b.total-b.value))[0];
  const medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0);
- return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small></span></span>`,'petSettings','home-cover')}</div>`;
+ return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${100*medals/24}%"></i></span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>Мой питомец</strong><small>${petOk(prefs.pet)?E(petName())+' · Настроить':'Выбрать питомца'} ›</small>${petOk(prefs.pet)?`<small class="pet-home-detail">Наряд: ${prefs.skin==='winter'&&data.holiday.unlocked?'новогодний':'обычный'}</small>`:''}</span></span>`,'petSettings','home-cover pet-home-cover')}</div>`;
 }
 function seasonView(){const h=S.holiday;
  if(!seasonOpen())return H('Новогодний стол','home')+`<p>${seasonPhase()==='ended'?'Событие завершилось.':'Событие начнётся 20 декабря.'}</p>`;
@@ -369,6 +381,10 @@ case 'toggleTalk':prefs.talk=prefs.talk===false;if(!prefs.talk)$('pet-status').h
 case 'achievements':if(!T||(T.stage===5&&V==='home'&&(T.homeTip??0)>=homeTips().length))go('achievements');return true;
 case 'guideResult':if(T?.stage===5)tutorialEnd();return true;
 case 'startGuide':if(!T)openAfterName('learn');return true;
+case 'showUpdateTour':if(!T)showUpdateTour(0);return true;
+case 'updateTourNext':if(D.matches('.update-tour'))showUpdateTour(updateTourStep+1);return true;
+case 'updateTourBack':if(D.matches('.update-tour'))showUpdateTour(updateTourStep-1);return true;
+case 'updateTourDone':if(D.matches('.update-tour'))D.close();return true;
 case 'guideNext':guideNext();return true;
 case 'leaveGuide':confirmSheet('Выйти из обучения?','discardGuide','Выйти без сохранения','Пробные изменения не попадут в твои данные.');return true;
 case 'keepGuide':if(T?.stage===5)leaveTraining(true);return true;
@@ -382,8 +398,24 @@ case 'backup':if(T){sheet('Учебная копия',`<p>Резервные к�
 case 'close':if(D.classList.contains('welcome')||D.classList.contains('tutorial-result'))return true;return false;
 default:return false;}}
 D.addEventListener('cancel',e=>{if(D.matches('.welcome,.tutorial-result'))e.preventDefault()});
-D.addEventListener('close',()=>{if(!D.open){renderGuide();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd()}});
-initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(!cleanUserName(prefs.userName))profileEditor('home');else if(T?.stage===5&&T.result)tutorialEnd();
+function updateTourSlides(){return [
+ ['Главная и профиль','Твоё имя, рецепты и заготовки в морозилке теперь видно на главной — всё на одном экране. Нажми «Мой профиль», чтобы поменять имя.'],
+ ['Поиск рецептов','Открой «Рецепты» и введи часть названия в строку «Найти рецепт». Список сразу покажет подходящие блюда.'],
+ ['Зал славы','Зал славы теперь открывается с главной. На карточке видно, сколько медалей уже собрано и какая цель следующая.'],
+ ['Мой питомец','Здесь можно выбрать помощника, поменять его имя и наряд. В начале обычного обучения мы знакомимся, а новые подсказки помогают освоиться с интерфейсом.'],
+ ['Новогодний стол', `${seasonPhase()==='ended'?'Событие уже закончилось, а полученный наряд остался у питомца. ':''}До старта на праздничной обложке видно «До начала». Когда событие открывается, там видно, сколько осталось до конца. Выбери три разных рецепта внутри события и заверши готовку каждого — получишь новогодний наряд.`]
+]}
+function showUpdateTour(step){
+ const slides=updateTourSlides(),[title,line]=slides[step];updateTourStep=step;
+ sheet('Что нового в версии 6',`<div class="update-tour-progress">Шаг ${step+1} из ${slides.length}</div><h3 tabindex="-1" id="update-tour-heading">${E(title)}</h3>${petOk(prefs.pet)?speech(line):`<p>${E(line)}</p>`}<div class="update-tour-actions">${act(step===slides.length-1?'Готово':'Дальше',step===slides.length-1?'updateTourDone':'updateTourNext')}${step>0?act('Назад','updateTourBack','soft'):''}${step<slides.length-1?act('Пропустить','updateTourDone','soft'):''}</div>`,'update-tour');
+ $('update-tour-heading').focus({preventScroll:true});
+}
+function maybeShowUpdateTour(){
+ if(!updateTourPending||T||D.open||!prefs.started||!cleanUserName(prefs.userName))return;
+ updateTourPending=false;writeLocal(UPDATE_TOUR_KEY,true);showUpdateTour(0);
+}
+D.addEventListener('close',()=>{if(!D.open){renderGuide();if(!prefs.started)choose(false);else if(T?.stage===5&&T.result)tutorialEnd();else maybeShowUpdateTour()}});
+initAwards(S);initSeason(S);if(readLocal(K))writeLocal(K,S);resume();history.replaceState({v:V,id:I,c:C,training:!!T},'');render();if(!prefs.started)choose(false);else if(!cleanUserName(prefs.userName))profileEditor('home');else if(T?.stage===5&&T.result)tutorialEnd();else maybeShowUpdateTour();
 
 if('serviceWorker' in navigator && /^(https?:)$/.test(location.protocol))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
