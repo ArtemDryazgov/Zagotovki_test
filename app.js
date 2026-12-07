@@ -29,15 +29,15 @@ const color=tones[Array.from(id).reduce((a,c)=>a+c.charCodeAt(0),0)%tones.length
 function freezer(){const list=Object.entries(S.stock);let out=H('Морозилка','',settingsButton())+(!T&&fresh&&reaction&&prefs.talk!==false&&petOk(prefs.pet)?`<aside class="freezer-reaction" role="status">${speech(reaction)}</aside>`:'');let shelves='';for(let j=0;j<Math.max(4,list.length);j+=2){shelves+=`<div class="shelf${j>=list.length?' shelf-empty':''}">`+list.slice(j,j+2).map(([id,s])=>B(`<span class="pack" aria-hidden="true">${dishArt(id,s.name,R(id)?.art??s.art)}</span><span class="tag">${s.n} шт.</span><strong>${E(s.name)}</strong><small>${stockBatches(s).map(b=>`${dateLabel(b.date)} · ${b.n} шт.`).join('<br>')}</small>`,'stock','pile '+(fresh===id?'fresh':''),id,`aria-label="${E(s.name)}, ${s.n} шт. — достать"`)).join('')+'</div>'}fresh='';return out+`<section class="freezer" aria-label="Полки морозилки">${shelves}${list.length?'':'<p class="freezer-note">Здесь будут твои заготовки</p>'}</section>`+act('+ Добавить заготовку','stockAdd')}
 function cookProgress(done,total){return `<div class="cook-progress"><progress value="${done}" max="${total}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`}
 const homeIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 10v10h12V10m-8 10v-6h4v6"/></svg>';
-function render(){let r=R(I),out='';N.hidden=!['home','recipes','plan','freezer'].includes(V);N.style.display=N.hidden?'none':'';N.innerHTML=[['home','Главная'],['recipes','Рецепты'],['plan','План'],['freezer','Морозилка']].map(([v,t],j)=>B((j?icon(j-1):homeIcon)+t,v,V===v?'active':'','',V===v?'aria-current="page"':'')).join('');
+function render(){let r=R(I),out='';N.hidden=!['home','recipes','plan','freezer'].includes(V);N.style.display=N.hidden?'none':'';N.innerHTML=[['home','Главная'],['recipes','Рецепты'],['plan','Меню'],['freezer','Морозилка']].map(([v,t],j)=>B((j?icon(j-1):homeIcon)+t,v,V===v?'active':'','',V===v?'aria-current="page"':'')).join('');
 if(V==='recipes')out=H('Рецепты','',settingsButton())+(!T||showGuideSearch()?`<div class="recipe-filters"><label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T?guideQuery:recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label><label class="recipe-category-filter"><span class="visually-hidden">Фильтр по категории рецепта</span><select id="recipeCategory"><option value="">Все категории</option>${artNames.map((n,i)=>`<option value="${i}" ${recipeCategory===String(i)?'selected':''}>${E(n)}</option>`).join('')}</select></label></div>`:'')+`<div id="recipeResults">${recipeResults()}</div>`+act('+ Новый рецепт','new');
-if(V==='recipe'&&r)out=H(r.name,'recipes',B('Изменить','edit'))+`<h2>Ингредиенты · ${r.n} шт.</h2>`+ingredients(r,r.n)+act('Начать готовку','solo')+act('В план','toPlan','soft');
+if(V==='recipe'&&r)out=H(r.name,'recipes',B('Изменить','edit'))+`<h2>Ингредиенты · ${r.n} шт.</h2>`+ingredients(r,r.n)+act('Начать готовку','solo')+act('Добавить в меню','toPlan','soft');
 if(V==='edit'&&draft)out=H(draft.id?'Редактирование':'Новый рецепт','leaveEdit')+`<form id="editor"><label class="field">Название<input id="ename" maxlength="80" required value="${E(draft.name)}"></label><label class="field">Количество порций<input id="en" type="number" min="1" max="9999" required value="${E(draft.n)}"></label>${artControl()}<h2>Ингредиенты</h2>${draft.lines.map(([i,q,u],j)=>`<div class="row tight"><span class="grow edit-ingredient">${icon((G(i)?.c??7)+3)}<span>${E(G(i)?.name)}</span></span><input class="ed" type="number" min="0.001" max="999999" step="any" required aria-label="Количество" data-q="${j}" value="${E(q)}"><select class="unit" data-u="${j}" aria-label="Единица">${units.map(x=>`<option ${x===u?'selected':''}>${x}</option>`).join('')}</select>${B('✕','delIng','warn',j,'aria-label="Удалить ингредиент"')}</div>`).join('')}${B('+ Добавить ингредиент','catalog')}<h2>Шаги</h2>${draft.steps.map((s,j)=>`<div class="line"><input class="grow" data-step="${j}" aria-label="Шаг ${j+1}" placeholder="Шаг ${j+1}" maxlength="240" required value="${E(s)}">${B('✕','delStep','warn',j,'aria-label="Удалить шаг"')}</div>`).join('')}${B('+ Шаг','addStep')}<button class="primary action">Сохранить рецепт</button><p class="warn" id="err" hidden></p></form>`;
-if(V==='plan')out=H('План готовки','',settingsButton())+P().map(([id,n])=>`<div class="row tight"><strong class="grow">${E(R(id).name)}</strong>${B('−','minus','soft',id,'aria-label="Уменьшить"')}<input class="amount" inputmode="numeric" type="number" min="1" max="9999" data-p="${E(id)}" aria-label="Количество: ${E(R(id).name)}" value="${n}">${B('+','plus','soft',id,'aria-label="Увеличить"')}${B('✕','remove','warn',id,'aria-label="Убрать из плана"')}</div>`).join('')+act('+ Добавить блюдо','pick')+(P().length?act(`Список покупок · ${buys().length}`,'cart')+act('К готовке','cookList','soft')+act('Очистить план','clearAsk','warn'):'');
+if(V==='plan')out=H('Меню','',settingsButton())+P().map(([id,n])=>`<div class="row tight"><strong class="grow">${E(R(id).name)}</strong>${B('−','minus','soft',id,'aria-label="Уменьшить"')}<input class="amount" inputmode="numeric" type="number" min="1" max="9999" data-p="${E(id)}" aria-label="Количество: ${E(R(id).name)}" value="${n}">${B('+','plus','soft',id,'aria-label="Увеличить"')}${B('✕','remove','warn',id,'aria-label="Убрать из меню"')}</div>`).join('')+act('+ Добавить в меню','pick')+(P().length?act(`Список покупок · ${buys().length}`,'cart')+act('К готовке','cookList','soft')+act('Очистить меню','clearAsk','warn'):'');
 if(V==='cart'){let items=buys(),done=items.filter(x=>S.checks[x.k]).length;out=H('Список покупок','plan',B('⋯','cartMenu','quiet','','aria-label="Меню корзины"'))+`<div class="sub">Куплено ${done} из ${items.length}</div>`+items.map(x=>check(G(x.i).name,`${fmt(x.q)} ${x.u}`,'buy',x.k,S.checks[x.k])).join('')}
 if(V==='cookList')out=H('Готовка','plan')+P().map(([id,n])=>{let x=S.cooks['plan:'+id];return row(`<span class="grow"><strong>${E(R(id).name)}</strong><small>${n} шт.${x?.done?' · Готово':x?.marks.length?' · Продолжить':''}</small></span>›`,'cookPlan',id)}).join('');
 if(V==='cook'&&r){let x=S.cooks[ck()],n=C==='plan'?(x?.n||S.plan[I]||r.n):r.n;out=H(r.name,C==='plan'?'cookList':'recipeBack')+cookProgress(x?.marks.length||0,r.steps.length)+`<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r,n)}</details>`+r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')+act('Завершить готовку','finish')}
-if(V==='home')out=home();if(V==='season'&&!T)out=seasonView();if(V==='freezer')out=freezer();if(V==='achievements')out=achievements();N.dataset.active=V;A.dataset.view=V;document.body.classList.toggle('season-page',V==='season'&&!T);A.innerHTML=out||H('Рецепты','recipes');renderGuide();}
+if(V==='home')out=home();if(V==='stats'&&!T)out=stats();if(V==='season'&&!T)out=seasonView();if(V==='freezer')out=freezer();if(V==='achievements')out=achievements();N.dataset.active=V;A.dataset.view=V;document.body.classList.toggle('season-page',V==='season'&&!T);A.innerHTML=out||H('Рецепты','recipes');renderGuide();}
 const field=(name,label,min,max,val='')=>`<label class="field">${label}<input name="${name}" type="number" inputmode="numeric" required min="${min}" max="${max}" value="${E(val)}"></label>`;
 const submit=t=>`<button class="primary action">${t}</button>`;
 function search(){sheet('Ингредиенты',`<div class="catalog-controls"><input id="q" class="wide" type="search" placeholder="Поиск" aria-label="Поиск ингредиента" autocomplete="off" enterkeyhint="search">${B('+ Добавить новый','custom','quiet wide')}</div><div id="results"></div>`,'catalog-sheet');results()}
@@ -64,13 +64,13 @@ function setStock(id,name,n,art){const x=S.stock[id],b=x?stockBatches(x):[];cons
 function dateField(value=localDate()){return `<label class="field">Дата заморозки<input name="frozenAt" type="date" value="${E(value)}" max="${localDate()}" required></label>`}
 function stock(id){let x=S.stock[id];if(!x)return;sheet(x.name,`<p>Партии: ${stockBatches(x).map(b=>`${dateLabel(b.date)} — ${b.n} шт.`).join('; ')}</p><form id="take" data-id="${E(id)}">${field('n','Сколько достать?',1,x.n,1)}${submit('Достать')}${actId('Исправить остаток','stockEdit',id)}</form>`)}
 const actId=(t,a,id)=>B(t,a,'quiet action',id);
-function finish(){let r=R(I),id=I,n=C==='plan'?(S.cooks[ck()]?.n||S.plan[id]||r.n):r.n;sheet('Завершить готовку',`${T?speech('Пробное блюдо готово! Обычно можно закончить без заморозки. Для пробы уберём одну порцию на потом.',T.pet):''}<form id="stockFinish" data-id="${E(id)}">${field('n','В морозилку, шт.',1,999999,T?1:n)}${dateField()}${submit('В морозилку')}${T?'':act('Завершить без заморозки','finishWithout','quiet')}</form>`)}
+function finish(){let r=R(I),id=I,n=C==='plan'?(S.cooks[ck()]?.n||S.plan[id]||r.n):r.n;sheet('Завершить готовку',`${T?speech('Блюдо готово. Давай уберём его в морозилку.',T.pet):''}<form id="stockFinish" data-id="${E(id)}">${field('n','В морозилку, шт.',1,999999,T?1:n)}${dateField()}${submit('В морозилку')}${T?'':act('Завершить без заморозки','finishWithout','quiet')}</form>`)}
 function finishMark(frozen=false){const id=I,planned=C==='plan';const count=!planned||!S.cooks[ck()]?.done;
  if(planned){S.cooks[ck()]={done:true,marks:[]};delete S.cooks['solo:'+id]}else delete S.cooks[ck()];
  if(!T&&count){const a=awardState(),earned=[newMedal('cooking',++a.cooking)];if(frozen)earned.push(newMedal('freezer',++a.freezer));
  const completed=planned&&P().length>0&&P().every(([k])=>S.cooks['plan:'+k]?.done);
  if(completed&&!a.planCounted){a.planCounted=true;earned.push(newMedal('plan',++a.plan))}
- const holidayWon=seasonFinish(id);noteAwards(earned,holidayWon?'Праздничный стол готов!':completed?'Весь план готов!':frozen?'Блюдо готово и порции в морозилке!':'Блюдо готово!',holidayWon?'Новогодний наряд ждёт на главной.':completed?'Можно отдохнуть или собрать новый план.':frozen?'Теперь под рукой есть запас.':'Если есть другие блюда, можно вернуться к плану.');
+ const holidayWon=seasonFinish(id);noteAwards(earned,holidayWon?'Праздничный стол готов!':completed?'Все блюда из меню готовы!':frozen?'Блюдо готово и порции в морозилке!':'Блюдо готово!',holidayWon?'Новогодний наряд ждёт на главной.':completed?'Можно отдохнуть или составить новое меню.':frozen?'Теперь под рукой есть запас.':'Если есть другие блюда, можно вернуться в меню.');
  if(holidayWon&&(!petOk(prefs.pet)||prefs.talk===false))toast('Праздничный стол готов! Наряд открыт.');
  }return {id,planned}}
 
@@ -84,7 +84,7 @@ $('file').onchange=async e=>{let f=e.target.files[0];e.target.value='';if(!f)ret
 function pending(x){backup=x;confirmSheet('Заменить данные?','restore','Восстановить','Данные приложения будут заменены данными из файла. Если в файле есть настройки помощника, они тоже восстановятся.')}
 function adjust(id,n){if(!Number.isFinite(n))return;const old=S.plan[id];S.plan[id]=Math.max(1,Math.min(9999,Math.round(n)));if(T?.stage===1&&id===T.id&&old&&old!==S.plan[id])T.stage=2;save();if(V==='plan')renderGuide()}
 function remove(id){reaction='';delete S.plan[id];if(!T&&!P().length)awardState().planCounted=false;delete S.cooks['plan:'+id];prune();save();render()}
-const routes=new Set(['home','recipes','plan','freezer','cart','cookList']);
+const routes=new Set(['home','recipes','plan','freezer','cart','cookList','stats']);
 document.addEventListener('click',e=>{let b=e.target.closest('[data-a]');if(!b)return;let a=b.dataset.a,id=b.dataset.id,r=R(I);if(onExtra(a,id,b,e))return;if(routes.has(a)){if(D.open)D.close();if(V!==a)go(a);return}switch(a){
 case 'close':dismissSheet();break;
 case 'recipe':go('recipe',id);break;
@@ -99,15 +99,15 @@ case 'catalog':search();break;
 case 'ingredient':addIng(id);break;
 case 'custom':{let name=$('q')?.value||'',c='7';sheet('Свой ингредиент',`<form id="newIng"><label class="field">Название<input required maxlength="80" name="name" value="${E(name)}"></label><label class="field">Категория<select name="c">${cats.map(([n],j)=>`<option value="${j}" ${+c===j?'selected':''}>${n}</option>`).join('')}</select></label>${submit('Добавить')}</form>`);break}
 case 'toPlan':if(!S.plan[I])adjust(I,r.n);go('plan');break;
-case 'pick':sheet('Добавить блюдо',S.recipes.filter(x=>!S.plan[x.id]).map(x=>row(E(x.name),'pickOne',x.id)).join('')||`<p class="sub">${S.recipes.length?'Все блюда уже в плане.':'У тебя пока нет рецептов'}</p>`);break;
+case 'pick':sheet('Добавить в меню',S.recipes.filter(x=>!S.plan[x.id]).map(x=>row(E(x.name),'pickOne',x.id)).join('')||`<p class="sub">${S.recipes.length?'Все блюда уже в меню.':'У тебя пока нет рецептов'}</p>`);break;
 case 'pickOne':adjust(id,R(id).n);D.close();render();break;
 case 'minus':case 'plus':adjust(id,S.plan[id]+(a==='plus'?1:-1));render();break;
-case 'remove':if(S.cooks['plan:'+id]?.marks.length){sheet('Убрать блюдо из плана?',`<p>Отметки шагов этого блюда будут сброшены.</p>${B('Убрать','removeYes','primary action',id)}${act('Отмена','close','quiet')}`)}else remove(id);break;
+case 'remove':if(S.cooks['plan:'+id]?.marks.length){sheet('Убрать блюдо из меню?',`<p>Отметки шагов этого блюда будут сброшены.</p>${B('Убрать','removeYes','primary action',id)}${act('Отмена','close','quiet')}`)}else remove(id);break;
 case 'removeYes':D.close();remove(id);break;
 case 'cartMenu':sheet('Список покупок',act('Снять все отметки','resetChecks','soft'));break;
 case 'resetChecks':S.checks={};save();D.close();render();break;
 
-case 'clearAsk':confirmSheet('Очистить план и список покупок?','clearYes','Очистить',Object.entries(S.cooks).some(([k,c])=>k.startsWith('plan:')&&c.marks.length)?'Отметки незавершённых шагов тоже будут сброшены.':'');break;
+case 'clearAsk':confirmSheet('Очистить меню и список покупок?','clearYes','Очистить',Object.entries(S.cooks).some(([k,c])=>k.startsWith('plan:')&&c.marks.length)?'Отметки незавершённых шагов тоже будут сброшены.':'');break;
 case 'clearYes':reaction='';S.plan={};if(!T)awardState().planCounted=false;S.checks={};for(let k of Object.keys(S.cooks))if(k.startsWith('plan:'))delete S.cooks[k];save();D.close();render();break;
 case 'buy':{const before=new Map(Array.from(A.querySelectorAll('[data-a=buy]'),x=>[x.dataset.id,x.getBoundingClientRect().top]));if(S.checks[id])delete S.checks[id];else S.checks[id]=true;if(T?.stage===2&&S.checks[id])T.stage=3;save();render();const motion=!matchMedia('(prefers-reduced-motion: reduce)').matches;for(const x of A.querySelectorAll('[data-a=buy]')){const dy=before.get(x.dataset.id)-x.getBoundingClientRect().top;if(motion&&dy)x.animate?.([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:220,easing:'cubic-bezier(.2,.8,.2,1)'});if(x.dataset.id===id){x.focus({preventScroll:true});if(motion&&S.checks[id])x.querySelector('.check').animate?.([{transform:'scale(.78)'},{transform:'scale(1)'}],180)}}break;}
 case 'solo':startRecipe(I);break;
@@ -130,8 +130,8 @@ document.addEventListener('change',e=>{let el=e.target;if(el.id==='recipe-catego
 document.addEventListener('submit',e=>{e.preventDefault();let f=e.target,d=new FormData(f),id=f.dataset.id,n=Number(d.get('n'));
 if(f.id==='profileNameForm'){const name=cleanUserName(d.get('userName')), mode=f.dataset.mode;if(!name)return;const updated={...prefs,userName:name};if(!writeLocal(PK,updated))return;prefs=updated;if(mode==='learn')trainingStart();else{D.close();render();if(T?.stage===5&&T.result)tutorialEnd()}return}
 if(f.id==='seasonPickForm'&&!T&&seasonOpen()&&!S.holiday.unlocked){const h=S.holiday, ids=[...new Set(d.getAll('recipes'))].filter(id=>R(id)&&!h.done.includes(id));if(ids.length!==3-h.done.length){toast('Выбери нужное число блюд.');return}h.picks=[...h.done,...ids];save();D.close();render();return}
-if(f.id==='petLook'&&!T&&petOk(prefs.pet)){const name=String(d.get('petName')||'').trim().slice(0,24), skin=d.get('skin')==='winter'&&S.holiday.unlocked?'winter':'';if(setPetPrefs({...prefs,names:{...prefs.names,[prefs.pet]:name},skin}))D.close();return}
-if(f.id==='editor'){let name=draft.name.trim(),steps=draft.steps.map(x=>x.trim());if(!name||!steps.length||steps.some(x=>!x)||!draft.lines.length){let el=$('err');el.hidden=false;el.textContent=!name?'Укажите название.':!draft.lines.length?'Добавьте ингредиент.':'Добавьте шаги.';return}let old=R(draft.id),r={...draft,id:draft.id||uid(),name,n:+draft.n,lines:draft.lines.map(([i,q,u])=>[i,+q,u]),steps};if(old){S.recipes=S.recipes.map(x=>x.id===r.id?r:x);if(JSON.stringify(old.steps)!==JSON.stringify(steps)){for(let k of ['solo:','plan:'])if(!S.cooks[k+r.id]?.done)delete S.cooks[k+r.id]}if(S.stock[r.id]){S.stock[r.id].name=name;S.stock[r.id].art=artIndex(name,r.art)}}else {S.recipes.push(r);if(!T){const a=awardState();if(!a.recipes.includes(r.id)){a.recipes.push(r.id);noteAwards([newMedal('recipes',a.recipes.length)],'Рецепт сохранён!', 'Когда захочешь приготовить, добавь его в план.')}}}if(T?.stage===0){T.id=r.id;T.stage=1;T.gesture=0;delete T.draft;prune();save();go('recipes','','solo',true);return}prune();save();go('recipe',r.id,'solo',true);return}
+if(f.id==='petLook'&&!T&&petOk(prefs.pet)){const name=String(d.get('petName')||'').trim().slice(0,24), chosen=d.get('skin'), skin=['chef','scarf'].includes(chosen)?chosen:chosen==='winter'&&S.holiday.unlocked?'winter':'';if(setPetPrefs({...prefs,names:{...prefs.names,[prefs.pet]:name},skin}))D.close();return}
+if(f.id==='editor'){let name=draft.name.trim(),steps=draft.steps.map(x=>x.trim());if(!name||!steps.length||steps.some(x=>!x)||!draft.lines.length){let el=$('err');el.hidden=false;el.textContent=!name?'Укажите название.':!draft.lines.length?'Добавьте ингредиент.':'Добавьте шаги.';return}let old=R(draft.id),r={...draft,id:draft.id||uid(),name,n:+draft.n,lines:draft.lines.map(([i,q,u])=>[i,+q,u]),steps};if(old){S.recipes=S.recipes.map(x=>x.id===r.id?r:x);if(JSON.stringify(old.steps)!==JSON.stringify(steps)){for(let k of ['solo:','plan:'])if(!S.cooks[k+r.id]?.done)delete S.cooks[k+r.id]}if(S.stock[r.id]){S.stock[r.id].name=name;S.stock[r.id].art=artIndex(name,r.art)}}else {S.recipes.push(r);if(!T){const a=awardState();if(!a.recipes.includes(r.id)){a.recipes.push(r.id);noteAwards([newMedal('recipes',a.recipes.length)],'Рецепт сохранён!', 'Когда захочешь приготовить, добавь его в меню.')}}}if(T?.stage===0){T.id=r.id;T.stage=1;T.gesture=0;delete T.draft;prune();save();go('recipes','','solo',true);return}prune();save();go('recipe',r.id,'solo',true);return}
 if(f.id==='newIng'){let name=String(d.get('name')).trim(),c=+d.get('c');if(!name){f.elements.name.value='';f.reportValidity();return}let x=all().find(i=>norm(i.name)===norm(name));if(!x){x={id:uid(),name,c,unit:cats[c][1]};S.custom.push(x);save()}addIng(x.id);return}
 if(f.id==='stockFinish'||f.id==='stockAdd'){let rid=f.id==='stockFinish'?id:d.get('recipe'),r=R(rid),name=r?.name||String(d.get('name')||'').trim();if(!name){let field=f.elements.name;field.value='';f.reportValidity();return}let k=r?.id||Object.keys(S.stock).find(k=>!R(k)&&norm(S.stock[k].name)===norm(name))||uid();const finishing=f.id==='stockFinish',frozenAt=String(d.get('frozenAt')||'');if(!dateOK(frozenAt)){toast('Укажите корректную дату заморозки.');return}if(!finishing||C!=='plan')reaction='';if(T&&finishing&&k===T.id&&S.cooks[ck()]?.marks.length>0&&C==='plan'&&T.stage===3){if(n!==1){f.elements.n.value=1;f.elements.n.focus();return}T.stage=4;}if(finishing)finishMark(true);else if(!T){const a=awardState();noteAwards([newMedal('freezer',++a.freezer)],'Заготовка на полке!', 'Достань порцию, когда понадобится.')}addStock(k,name,n,frozenAt);fresh=k;D.close();go('freezer','', 'solo',finishing);return}
 if(f.id==='take'||f.id==='stockEdit'){let old=S.stock[id];if(!old)return;if(T?.stage===4&&id===T.id&&f.id==='take'&&n!==1){toast('Для пробного шага достань одну штуку.');return}if(f.id==='take'&&(n<1||n>old.n))return;const end=T?.stage===4&&f.id==='take'&&id===T.id&&n===1;if(end)T.stage=5;if(f.id==='take')takeStock(id,n);else setStock(id,old.name,n);if(end)T.result=false;D.close();render();if(f.id==='take'){const tile=Array.from(A.querySelectorAll('.pile')).find(x=>x.dataset.id===id);tile?.focus({preventScroll:true});if(!matchMedia('(prefers-reduced-motion: reduce)').matches)tile?.querySelector('.tag').animate?.([{transform:'scale(.88)'},{transform:'scale(1)'}],180)}if(end){save();renderGuide();return}if(f.id==='take')toast(`Достали ${n} шт.`,()=>{S.stock[id]=old;save();render()})}
@@ -148,8 +148,8 @@ const isInstalled=()=>navigator.standalone===true||matchMedia('(display-mode: st
 let updateTourPending=hadPreviousUse&&isInstalled()&&!readLocal(UPDATE_TOUR_KEY), updateTourStep=0, updateTourOrigin=null;
 // New users already learn the new interface in onboarding, including after reinstalling the shortcut.
 if(!hadPreviousUse&&!readLocal(UPDATE_TOUR_KEY))writeLocal(UPDATE_TOUR_KEY,true);
-const petOk=k=>Object.hasOwn(pets,k);const avatar=(k=prefs.pet, winter=!T&&k===prefs.pet&&prefs.skin==='winter'&&S.holiday?.unlocked)=>{const key=petOk(k)?k:'cap';return `<span class="avatar" style="--pet-bg:${pets[key][2]}" aria-hidden="true"><svg viewBox="0 0 80 80" fill="#47323a">${parts[key]}${winter?winterArt:''}</svg></span>`};
-const speech=(s,k=prefs.pet)=>`<div class="speech">${avatar(k)}<div><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
+const petOk=k=>Object.hasOwn(pets,k);const avatar=(k=prefs.pet, skin=!T&&k===prefs.pet&&(!prefs.skin||prefs.skin!=='winter'||S.holiday?.unlocked)?prefs.skin:'')=>{const key=petOk(k)?k:'cap',art=skin==='winter'?winterArt:skin==='chef'?chefArt:skin==='scarf'?scarfArt:'';return `<span class="avatar" style="--pet-bg:${pets[key][2]}" aria-hidden="true"><svg viewBox="0 0 80 80" fill="#47323a">${parts[key]}${art}</svg></span>`};
+const speech=(s,k=prefs.pet)=>`<div class="speech">${avatar(k)}<div><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;const characterSpeech=(s,k=prefs.pet)=>`<div class="character-intro"><div class="character-stage">${avatar(k)}</div><div class="speech-bubble"><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const settingsButton=()=>B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="#fff6eb"/><circle cx="16" cy="12" r="2" fill="#fff6eb"/><circle cx="10" cy="18" r="2" fill="#fff6eb"/></svg>','settings','quiet icon-button','','aria-label="Настройки"');
 const artNames=['Котлеты и тефтели','Сырники и блины','Паста','Основное блюдо','Суп','Гарнир','Выпечка','Десерт','Овощи и салат','Заготовка'];
 const extraArt=[
@@ -165,7 +165,7 @@ function updateArtPreview(){const el=$('art-preview');if(el)el.innerHTML=dishArt
 
 
 function startRecipe(id){if(!R(id))return;if(S.plan[id]&&!S.cooks['plan:'+id]?.done)go('cook',id,'plan');else go('cook',id)}
-function recipeSwipe(r,card){return `<div class="recipe-swipe"> <div class="swipe-back swipe-start" inert>${B('Начать готовку','swipeCook','',r.id)}</div><div class="swipe-back swipe-end" inert>${B(S.plan[r.id]?'К плану':'В план','swipePlan','',r.id)}${B('Удалить','recipeDelete','',r.id)}</div><div class="swipe-front">${card}${B('⋯','recipeActions','swipe-more',r.id,`aria-label="Действия: ${E(r.name)}"`)}</div></div>`}
+function recipeSwipe(r,card){return `<div class="recipe-swipe"> <div class="swipe-back swipe-start" inert>${B('Начать готовку','swipeCook','',r.id)}</div><div class="swipe-back swipe-end" inert>${B(S.plan[r.id]?'В меню':'Добавить в меню','swipePlan','',r.id)}${B('Удалить','recipeDelete','',r.id)}</div><div class="swipe-front">${card}${B('⋯','recipeActions','swipe-more',r.id,`aria-label="Действия: ${E(r.name)}"`)}</div></div>`}
 function swipeSet(w,d){stopDemo();if(!w?.isConnected)return;w.querySelector('.swipe-arrow')?.remove();w.dataset.side=d;for(const [sel,side] of [['.swipe-start','right'],['.swipe-end','left']])w.querySelector(sel).inert=d!==side}
 let drag=null,noTap=0;
 A.addEventListener('pointerdown',e=>{const w=e.target.closest('.swipe-front')?.parentElement;if(!w||e.button!==0||e.target.closest('.swipe-more')||!e.isPrimary)return;drag={w,x:e.clientX,y:e.clientY,id:e.pointerId,side:w.dataset.side||'',moving:false};for(const other of A.querySelectorAll('.recipe-swipe[data-side]'))if(other!==w)swipeSet(other,'')});
@@ -173,27 +173,28 @@ window.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return
 function endSwipe(e){if(!drag||e.pointerId!==drag.id)return;const {w,x,side,moving}=drag;drag=null;if(!moving)return;w.classList.remove('dragging');w.style.removeProperty('--drag');let dx=e.clientX-x;swipeSet(w,e.type==='pointercancel'||Math.abs(dx)<36?side:side?(dx>0&&side==='left'||dx<0&&side==='right'?'':side):dx<0?'left':'right');noTap=performance.now()+260;if(e.type!=='pointercancel')gestureSeen(w,w.dataset.side)}
 window.addEventListener('pointerup',endSwipe);window.addEventListener('pointercancel',endSwipe);
 A.addEventListener('click',e=>{if(e.target.closest('.swipe-front')&&performance.now()<noTap){e.stopPropagation();e.preventDefault();return}const w=e.target.closest('.swipe-front')?.parentElement;if(w?.dataset.side&&e.target.closest('.recipe-card')){swipeSet(w,'');e.stopPropagation();e.preventDefault()}},true);
+A.addEventListener('toggle',e=>{if(e.target.matches('.cook-ingredients')&&e.target.open&&T?.stage===3&&V==='cook'&&C==='plan'&&(T.lessons?.cook??0)===0){T.lessons={...T.lessons,cook:1};save();renderGuide()}},true);
 
-function choose(change){selected=petOk(prefs.pet)?prefs.pet:'';sheet(change?'Сменить помощника':'Выбери помощника',`<p>Он покажет, как всё устроено, и поддержит тебя во время готовки.</p><div class="pet-options">${Object.entries(pets).map(([k,[n,a]])=>B(`${avatar(k)}<strong>${n}</strong><small>${a}</small>`,'selectPet','pet-option',k,`aria-pressed="${k===selected}"`)).join('')}</div>${change?act('Сохранить','savePet'):act('Пройти обучение','firstGuide')+act('Пропустить обучение','skipGuide','soft')}${act('Без помощника','noPet','quiet')}`,change?'':'welcome');petButtons()}
+function choose(change){selected=petOk(prefs.pet)?prefs.pet:'';sheet(change?'Сменить помощника':'Хочешь, я помогу освоиться?',`${change?'':'<p>Питомец покажет, как всё устроено, и поддержит во время готовки.</p><p class="pet-invite"><strong>Выбери своего помощника.</strong></p>'}<div class="pet-options">${Object.entries(pets).map(([k,[n,a]])=>B(`${avatar(k)}<strong>${n}</strong><small>${a}</small>`,'selectPet','pet-option',k,`aria-pressed="${k===selected}"`)).join('')}</div>${change?act('Сохранить','savePet'):act('Пройти обучение','firstGuide')+act('Пропустить обучение','skipGuide','soft')}${act('Без помощника','noPet','quiet')}`,change?'':'welcome');petButtons()}
 function petButtons(){for(const b of D.querySelectorAll('.pet-option'))b.setAttribute('aria-pressed',String(b.dataset.id===selected));for(const b of D.querySelectorAll('[data-a=firstGuide],[data-a=skipGuide],[data-a=savePet]'))b.disabled=!selected}
 function storePrefs(pet){prefs={...prefs,started:true,pet};writeLocal(PK,prefs)}
 const settingRow=(label,a)=>B(`<span class="setting-label">${label}</span><span aria-hidden="true">›</span>`,a,'setting-row');
 function settings(){
  if(T){sheet('Пробное обучение',`<div class="setting-group">${settingRow('Продолжить','close')}${settingRow('Выйти без сохранения','leaveGuide')}</div>`);return}
  
- sheet('Настройки',`<div class="setting-group">${settingRow('Пройти обучение','startGuide')}${settingRow('Что нового в версии 6','showUpdateTour')}${settingRow('Резервная копия','backup')}</div>`)
+ sheet('Настройки',`<div class="setting-group">${settingRow('Мой питомец','petSettings')}${settingRow('Пройти обучение','startGuide')}${settingRow('Что нового в версии 6','showUpdateTour')}${settingRow('Резервная копия','backup')}</div>`)
 }
 function tutorialEnd(){T.result=true;save();let had=real.recipes.length||real.custom.length||Object.keys(real.stock).length;sheet('Пробная готовка закончена!',speech('Ты прошёл весь путь от рецепта до морозилки! Теперь можно начать со своих заготовок.',T.pet)+act(had?'Оставить пробный рецепт':'Оставить пробный рецепт','keepGuide')+act(had?'Вернуться к моим данным':'Начать с пустого','discardGuide','soft'),'tutorial-result')}
 function leaveTraining(keep){if(keep){const merged={...real,recipes:[...real.recipes,...S.recipes],custom:[...real.custom,...S.custom]};if(!writeLocal(K,merged))return;real=merged}S=real;real=null;T=null;draft=null;undo=null;clearTimeout(timeout);$('toast').hidden=true;try{localStorage.removeItem(TK)}catch{}D.close();go('home','','solo',true);maybeShowUpdateTour()}
 const guideLayer=document.createElement('aside');guideLayer.id='game-guide';guideLayer.setAttribute('aria-label','Помощник');guideLayer.hidden=true;document.body.append(guideLayer);
 const intro=[
- ['home',()=>{const name=cleanUserName(prefs.userName);return `${name?'Приятно познакомиться, '+name+'! ':''}Это главная: здесь твой профиль, события и достижения.`},'.profile-cover'],
- ['home','Внизу четыре вкладки для перехода между разделами.','nav'],
- ['recipes','Здесь хранятся твои блюда.','nav [data-a=recipes]'],
- ['plan','Здесь ты планируешь, что приготовить.',''],
- ['freezer','Здесь будут твои заготовки.','main .freezer']
+ ['home',()=>{const name=cleanUserName(prefs.userName);return `${name?'Рада знакомству, '+name+'! ':''}Это главная. Здесь собраны профиль, события и твои достижения.`},'.profile-cover'],
+ ['home','Внизу — разделы приложения. Заглянем в рецепты?','nav'],
+ ['recipes','Здесь будут твои рецепты — к ним можно вернуться в любой момент.','nav [data-a=recipes]'],
+ ['plan','В меню удобно собрать блюда, которые хочется приготовить.',''],
+ ['freezer','А здесь будут ждать готовые заготовки — достанешь их, когда понадобится.','main .freezer']
 ];
-const introNav={recipes:['Открой «Рецепты».','В рецепты'],plan:['Открой «План».','К плану'],freezer:['Открой «Морозилку».','К морозилке']};
+const introNav={recipes:['Открой «Рецепты».','В рецепты'],plan:['Открой «Меню».','В меню'],freezer:['Открой «Морозилку».','К морозилке']};
 function trainingStart(){guideQuery='';$('pet-status').hidden=true;real=S;T={schema:3,id:'',stage:0,intro:0,gesture:0,pet:petOk(prefs.pet)?prefs.pet:'cap'};S=empty();draft=null;reaction='';undo=null;clearTimeout(timeout);$('toast').hidden=true;D.close();save();go('home','','solo',true)}
 function resume(){let t=readLocal(TK);if(t&&t.schema!==3){if(valid(t.data)&&t.stage===5){real=S;let {data,...rest}=t;T=rest;S=data;V='freezer';return}trainingStart();return}if(!t||!valid(t.data)||!int(t.stage,0,5)||(t.stage>0&&!t.data.recipes.some(r=>r.id===t.id)))return;real=S;let {data,...rest}=t;T=rest;S=data;if(T.stage===1&&S.plan[T.id])V='plan';if([2,3].includes(T.stage))V='plan';if(T.stage>=4)V=T.stage===5&&T.result?'achievements':'freezer';if(T.stage===0&&T.draft){T.intro=intro.length+1;draft=T.draft;V='edit'}else if(T.stage===0&&T.intro===intro.length)V='freezer';else if(T.stage===0&&intro[T.intro]){V=T.view===intro[T.intro][0]?T.view:intro[T.intro][0]}}
 function guideDraft(){if(T?.stage===0&&V==='edit'){T.draft=draft;save()}}
@@ -209,7 +210,7 @@ function demoSwipe(w,side){
 function gestureSeen(w,side){if(T?.stage!==1||w!==guideCard()||S.plan[T.id])return;if(side==='right'&&T.gesture===0)T.gesture=1;else if(side==='left'&&T.gesture===2)T.gesture=3;else return;save();renderGuide()}
 function advanceTour(){if(T?.stage===0&&T.intro===intro.length&&V==='recipes'){T.intro++;save()}}
 function guideNext(){if(!T)return;if(T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length){T.homeTip=(T.homeTip??0)+1;save();renderGuide();return}if(T.stage===1&&V==='recipes'&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0){T.searchTip=true;guideQuery='';save();render();return}if(T.stage===0&&T.intro<=intro.length){if(intro[T.intro]?.[0]===V){T.intro++;save();renderGuide()}return}if(T.stage===0&&V==='edit'&&draft?.name.trim()&&(T.editHint??0)<2){T.editHint=(T.editHint??0)+1;save();renderGuide();return}const key=lessonKey();if(key){const n=(T.lessons?.[key]??0);T.lessons={...T.lessons,[key]:n+1};save();renderGuide();return}if(T.stage===1&&T.gesture===1){T.gesture=2;swipeSet(guideCard(),'');save();renderGuide()}else if(T.stage===1&&T.gesture===3){T.gesture=4;save();renderGuide()}}
-function homeTips(){return [['profile','В профиле видно твоё имя и сколько у тебя рецептов и заготовок.'],['petSettings','Здесь можно поменять моё имя и наряд.']] }
+function homeTips(){return [['stats','В профиле собраны твои рецепты, готовка и награды.'],['settings','В настройках можно поменять имя питомца и выбрать ему наряд.']] }
 function lessonKey(){
  if(T.stage===1&&V==='plan'&&S.plan[T.id])return 'plan';
  if(T.stage===2&&V==='cart')return 'cart';
@@ -221,46 +222,46 @@ function purchaseExample(){
  if(!g)return 'Список показывает, сколько продуктов нужно на все порции.';
  const n=S.plan[T.id], u=unit==='кг'?'г':unit==='л'?'мл':unit, total=buys().find(x=>x.i===id&&x.u===u);
  if(!total)return 'Список показывает, сколько продуктов нужно на все порции.';
- return `Пример: ${g.name}. В рецепте — ${fmt(qty)} ${unit} на ${planned.n} порц. Для ${n} порц. в списке — ${fmt(total.q)} ${u}.`;
+ return `${g.name}. В рецепте «${planned.name}» указано ${fmt(qty)} ${unit} на весь рецепт (${planned.n} порций). Сейчас в меню указано порций: ${n}. В список покупок добавлено: ${fmt(total.q)} ${u}.`;
 }
 function renderGuide({reveal=true}={}){
- document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));guideLayer.hidden=!T||D.open;guideLayer.classList.toggle('start-guide',!guideLayer.hidden);guideLayer.classList.remove('start-guide-above');if(guideLayer.hidden){syncUpdateSpotlight();return;}
+ document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));guideLayer.hidden=!T||D.open;document.body.classList.toggle('training-active',!!T&&!D.open);guideLayer.classList.toggle('start-guide',!guideLayer.hidden);guideLayer.classList.remove('start-guide-above');if(guideLayer.hidden){syncUpdateSpotlight();return;}
  let msg='',target=null,next=false,jump='';const a=(name,root=A)=>root.querySelector(`[data-a="${name}"]`),q=s=>document.querySelector(s),card=guideCard();
  if(T.stage===0&&T.intro<=intro.length){const [view,line,sel]=intro[T.intro]||['recipes'];
  if(view!==V){const [prompt,label]=introNav[view];target=N.hidden?null:a(view,N);msg=target?prompt:`Нажми «${label}».`;if(!target)jump=view}
  else if(line){msg=typeof line==='function'?line():line;target=sel?q(sel):null;next=true}
  }
  else if(T.stage===0){if(V==='edit'){
-   if(!draft.name.trim()){msg='Введи название, например «Овощная смесь».';target=q('#ename')}
-   else if((T.editHint??0)===0){msg='Укажи, на сколько порций рассчитан рецепт. Для пробы можно оставить одну.';target=q('#en');next=true}
-   else if(T.editHint===1){msg='Выбери категорию рецепта или оставь автоматический подбор.';target=q('#recipe-category');next=true}
-   else if(!draft.lines.length){msg='Добавь один ингредиент.';target=a('catalog')}
-   else if(!draft.steps.some(s=>s.trim())){msg='Впиши один шаг, например «Нарезать овощи».';target=q('[data-step]')}
-   else{msg='Сохрани пробный рецепт.';target=q('#editor button.primary')}
- }else if(V==='recipes'){msg='Нажми «+ Новый рецепт».';target=a('new')}}
- else if(T.stage===1&&V==='recipes'&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0){msg='Рецепт на месте! Чтобы найти его потом, введи часть названия в поиск.';target=q('#recipeSearch');next=true}
- else if(T.stage===1){if(S.plan[T.id]){if(V==='plan'){const hints=['В план добавляют блюда, которые хотят приготовить.','Добавляешь рецепт в план — его продукты попадают в список покупок.','Число рядом с блюдом — сколько порций ты хочешь приготовить.'];msg=hints[T.lessons?.plan??0];if(msg){next=true;target=a('plus')?.parentElement}else{msg='Нажми «+» один раз. Порций станет больше, и список пересчитает продукты. Сам рецепт не изменится.';target=a('plus')}}}
+   if(!draft.name.trim()){msg='Начнём с названия — например, «Овощная смесь».';target=q('#ename')}
+   else if((T.editHint??0)===0){msg='На сколько порций рассчитан рецепт? Для знакомства оставим одну.';target=q('#en');next=true}
+   else if(T.editHint===1){msg='Категорию можно выбрать или доверить подбор приложению.';target=q('#recipe-category');next=true}
+   else if(!draft.lines.length){msg='Добавим ингредиент — нажми сюда и выбери его из списка.';target=a('catalog')}
+   else if(!draft.steps.some(s=>s.trim())){msg='Остался шаг приготовления. Например: «Нарезать овощи».';target=q('[data-step]')}
+   else{msg='Рецепт готов. Сохрани его, и продолжим знакомство.';target=q('#editor button.primary')}
+ }else if(V==='recipes'){msg='Добавим первое блюдо? Нажми «+ Новый рецепт».';target=a('new')}}
+ else if(T.stage===1&&V==='recipes'&&!T.searchTip&&!S.plan[T.id]&&T.gesture===0){msg='Покажу, как искать рецепт позже: введи в поиск часть его названия.';target=q('#recipeSearch');next=true}
+ else if(T.stage===1){if(S.plan[T.id]){if(V==='plan'){const hints=['Блюдо добавлено в меню. Здесь можно собрать всё, что хочется приготовить.','Ингредиенты из меню автоматически попадают в список покупок.','Порции можно менять прямо здесь — список покупок пересчитается сам.'];msg=hints[T.lessons?.plan??0];if(msg){next=true;target=a('plus')?.parentElement}else{msg='Попробуй нажать «+»: порций станет больше, а рецепт останется прежним.';target=a('plus')}}}
  else if(V==='recipes'&&card){switch(T.gesture){
- case 0:msg='Первый рецепт готов! Перед добавлением в план смахни карточку вправо.';target=card;demoSwipe(card,'right');break;
- case 1:if(card.dataset.side!=='right')swipeSet(card,'right');msg='Отсюда можно сразу начать готовку.';target=a('swipeCook',card);next=true;break;
- case 2:msg='Теперь смахни карточку влево.';target=card;demoSwipe(card,'left');break;
- case 3:if(card.dataset.side!=='left')swipeSet(card,'left');msg='Здесь можно добавить блюдо в план или удалить рецепт.';target=card.querySelector('.swipe-end');next=true;break;
- default:if(card.dataset.side!=='left')swipeSet(card,'left');msg='Нажми «В план».';target=a('swipePlan',card);break;
+ case 0:msg='Смахни вправо — откроется быстрый переход к готовке.';target=card;demoSwipe(card,'right');break;
+ case 1:if(card.dataset.side!=='right')swipeSet(card,'right');msg='Эта кнопка сразу запускает готовку. А теперь посмотрим, как добавить блюдо в меню.';target=a('swipeCook',card);next=true;break;
+ case 2:msg='Чтобы добавить блюдо в меню, смахни карточку влево.';target=card;demoSwipe(card,'left');break;
+ case 3:if(card.dataset.side!=='left')swipeSet(card,'left');msg='Нажми «Добавить в меню» — блюдо появится во вкладке «Меню».';target=a('swipePlan',card);next=true;break;
+ default:if(card.dataset.side!=='left')swipeSet(card,'left');msg='Нажми «Добавить в меню».';target=a('swipePlan',card);break;
  }}else if(V==='recipe'){msg='Вернись к списку рецептов.';target=a('recipes')}}
- else if(T.stage===2){if(V==='plan'){msg='С планом разобрались! Теперь открой список покупок.';target=a('cart')}else if(V==='cart'){const hints=[purchaseExample(),'Один продукт для двух блюд? Список сложит количества, если их можно сложить. Например, граммы и килограммы — можно.'];msg=hints[T.lessons?.cart??0];target=a('buy');if(msg)next=true;else msg='Нажми на продукт. Он отметится как купленный и уйдёт вниз списка.'}}
- else if(T.stage===3){if(V==='cart'){msg='С покупками разобрались! Отметку можно снять повторным нажатием. Теперь вернись в план.';target=a('plan')}else if(V==='plan'){msg='Нажми «К готовке».';target=a('cookList')}else if(V==='cookList'){msg='Выбери пробное блюдо.';target=a('cookPlan')}else if(V==='cook'&&C==='plan'){const hints=['Сверху — ингредиенты на выбранное число порций. Открой список, чтобы их увидеть.','Ниже — что делать по порядку. Отмечай готовые шаги. Если выйдешь и вернёшься, отметки останутся.'];msg=hints[T.lessons?.cook??0];if(msg){next=true;target=(T.lessons?.cook??0)===0?q('.cook-ingredients summary'):a('step')}else if(!S.cooks[ck()]?.marks.length){msg='Отметь один шаг готовки.';target=a('step')}else{msg='Нажми «Завершить готовку».';target=a('finish')}}}
+ else if(T.stage===2){if(V==='plan'){msg='Меню готово. Откроем список покупок и посмотрим, что понадобится.';target=a('cart')}else if(V==='cart'){const lesson=T.lessons?.cart??0,hints=[purchaseExample(),'Если один и тот же продукт нужен для нескольких блюд, здесь он будет одной строкой, а количества сложатся.',buys().length>1?'Отметь продукт галочкой — купленное переместится вниз списка.':'Отметь продукт галочкой, чтобы отметить его как купленный.'];msg=hints[lesson];target=a('buy');if(msg)next=lesson<2;else msg='Список покупок готов. Продолжим готовить.'}}
+ else if(T.stage===3){if(V==='cart'){msg='Список готов. Вернёмся в меню — там начнём готовить.';target=a('plan')}else if(V==='plan'){msg='Всё готово. Переходим к готовке.';target=a('cookList')}else if(V==='cookList'){msg='Выбери блюдо — проведу тебя по шагам.';target=a('cookPlan')}else if(V==='cook'&&C==='plan'){const hints=['Ингредиенты рассчитаны на нужное число порций. Открой список, чтобы посмотреть их.','Шаги приготовления здесь. Отмечай их по мере готовки — прогресс сохранится, если отвлечёшься.'];msg=hints[T.lessons?.cook??0];if(msg){next=true;target=(T.lessons?.cook??0)===0?q('.cook-ingredients'):a('step')}else if(!S.cooks[ck()]?.marks.length){msg='Отметь шаг, когда выполнишь его.';target=a('step')}else{msg='Блюдо готово? Завершим готовку.';target=a('finish')}}}
  else if(T.stage===4&&V==='freezer'){msg='Первая порция заморожена! Открой заготовку и достань её.';target=a('stock')}
  else if(T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length){const [action,line]=homeTips()[T.homeTip??0];msg=line;target=a(action);next=true}
- else if(T.stage===5){if(V==='achievements'){const hints=['Здесь видно, какие медали ты уже получил и что сделать для следующей.','За пробные действия медалей нет. Первую заработаешь вне обучения.'];msg=hints[T.lessons?.hall??0];if(msg)next=true;else msg='Всё готово! Можно закончить обучение.'}else if(V==='home'){msg='Теперь загляни в Зал славы.';target=a('achievements')}else{msg='Последняя порция закончилась. Перейдём на главную — покажу профиль и питомца.';target=a('home',N);if(N.hidden){target=null;jump='home'}}}
- if(!msg){const dest=T.stage>=4?'freezer':T.stage>=2||S.plan[T.id]?'plan':'recipes';const title={recipes:'В рецепты',plan:'К плану',freezer:'К морозилке'}[dest];const names={recipes:'«Рецепты»',plan:'«План»',freezer:'«Морозилку»'};msg=`Вернись в ${names[dest]}.`;target=a(dest,N);if(N.hidden)target=null;if(!target)msg=`Нажми «${title}».`;jump=target?'':dest}guideLayer.dataset.jump=jump;
- guideLayer.classList.toggle('with-nav',!N.hidden);guideLayer.innerHTML=`${avatar(T.pet)}<div class="game-bubble"${next?' data-a="guideNext"':''}><div class="game-meta"><strong>${pets[T.pet]?.[0]||'Плюша'}</strong>${B('Выйти','leaveGuide','quiet game-exit')}</div><div class="update-tour-reply"><p class="game-line" role="status">${E(msg)}</p></div><div class="update-tour-controls">${next?B('Дальше ›','guideNext','quiet update-tour-next'):''}${jump?B({recipes:'В рецепты',plan:'К плану',freezer:'К морозилке',achievements:'Зал славы',home:'На главную'}[jump],jump,'quiet game-jump'):''}${T.stage===5&&V==='achievements'&&!next?B('Закончить обучение','guideResult','quiet game-jump'):''}</div></div>`;
+ else if(T.stage===5){if(V==='achievements'){const hints=['В зале славы собраны медали и ближайшие цели.','Учебные действия не дают медалей — первую получишь уже в приложении.'];msg=hints[T.lessons?.hall??0];if(msg)next=true;else msg='Вот и всё! Теперь ты знаешь основные разделы.'}else if(V==='home'){msg='Заглянем в зал славы — там видны медали и цели.';target=a('achievements')}else{msg='Мы прошли весь путь. На главной покажу профиль и настройки помощника.';target=a('home',N);if(N.hidden){target=null;jump='home'}}}
+ if(!msg){const dest=T.stage>=4?'freezer':T.stage>=2||S.plan[T.id]?'plan':'recipes';const title={recipes:'В рецепты',plan:'В меню',freezer:'К морозилке'}[dest];const names={recipes:'«Рецепты»',plan:'«Меню»',freezer:'«Морозилку»'};msg=`Вернись в ${names[dest]}.`;target=a(dest,N);if(N.hidden)target=null;if(!target)msg=`Нажми «${title}».`;jump=target?'':dest}guideLayer.dataset.jump=jump;
+ guideLayer.classList.toggle('with-nav',!N.hidden);guideLayer.innerHTML=`<div class="game-bubble"${next?' data-a="guideNext"':''}><div class="game-meta"><strong>${pets[T.pet]?.[0]||'Плюша'}</strong>${B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>','leaveGuide','quiet guide-icon-button','','aria-label="Выйти из обучения"')}</div><div class="guide-reply-row">${avatar(T.pet)}<div class="update-tour-reply"><p class="game-line" role="status">${E(msg)}</p></div></div><div class="update-tour-controls">${next?B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>','guideNext','quiet guide-icon-button guide-next-icon','','aria-label="Далее"'):''}${jump?B({recipes:'В рецепты',plan:'В меню',freezer:'К морозилке',achievements:'Зал славы',home:'На главную'}[jump],jump,'quiet game-jump'):''}${T.stage===5&&V==='achievements'&&!next?B('Закончить обучение','guideResult','quiet game-jump'):''}</div></div>`;
  target?.classList.add('guide-target');positionStartGuide();syncUpdateSpotlight();
  if(reveal&&target&&!N.contains(target))requestAnimationFrame(()=>positionStartGuide(true));
 }
 const milestones=[1,5,10,25,50,100];
 const awardGroups={
  recipes:['Рецепты','📖','Сохрани', ['Первая страница','Пятёрка любимчиков','Уже есть из чего выбрать','Своя кулинарная книга','Рецептов на любой случай','Кухонная энциклопедия']],
- plan:['План','🗓️','Заверши', ['Есть план!','Меню сложилось','Неделя без «что готовить?»','Всё по меню','Мастер меню','Сто меню без суеты']],
+ plan:['Меню','🗓️','Заверши', ['Есть план!','Меню сложилось','Неделя без «что готовить?»','Всё по меню','Мастер меню','Сто меню без суеты']],
  cooking:['Готовка','🍳','Приготовь', ['Горячий старт','Фартук в деле','Уверенно у плиты','Рука набита','Шеф домашней кухни','Сотня горячих партий']],
  freezer:['Морозилка','❄️','Заморозь', ['Первый запас','Полка оживает','Снежный клад','Ужин про запас','Стратегический запас','Из морозилки с любовью']]
 };
@@ -271,7 +272,7 @@ function initAwards(data){
 }
 function awardState(){if(!S.awards)initAwards(S);return S.awards}
 function newMedal(key,n){return awardGroups[key][3][milestones.indexOf(n)]}
-function awardGoal(key,n){const words=key==='recipes'?['рецепт','рецептов']:key==='plan'?['план','планов']:['партию','партий'];return `${awardGroups[key][2]} ${n===1?(key==='recipes'?'первый рецепт':key==='plan'?'первый план':'первую партию'):n+' '+words[1]}`}
+function awardGoal(key,n){const words=key==='recipes'?['рецепт','рецептов']:key==='plan'?['блюдо в меню','блюд в меню']:['партию','партий'];return `${awardGroups[key][2]} ${n===1?(key==='recipes'?'первый рецепт':key==='plan'?'первое блюдо в меню':'первую партию'):n+' '+words[1]}`}
 function achievements(){const a=T?real.awards:awardState();let goals='',earned=[];
  for(const [key,[group,symbol,,names]] of Object.entries(awardGroups)){
   const total=key==='recipes'?a.recipes.length:a[key];const idx=milestones.findIndex(n=>n>total);
@@ -321,35 +322,40 @@ function seasonFinish(id){
 const cleanUserName=name=>typeof name==='string'?name.trim().slice(0,32):'';
 function profileEditor(mode='edit'){
  const name=cleanUserName(prefs.userName), required=mode!=='edit', greeting=petName();
- const prompt=petOk(prefs.pet)?speech(`Привет! Я ${greeting}. А как тебя зовут?`):'<p>Привет! Как тебя зовут?</p>';
+ const prompt=petOk(prefs.pet)?characterSpeech(`Привет! Я ${greeting}. А как тебя зовут?`):'<p>Привет! Как тебя зовут?</p>';
  sheet(required?'Давай познакомимся!':'Мой профиль',`${required?prompt:''}<form id="profileNameForm" data-mode="${mode}"><label class="field">Твоё имя<input name="userName" required maxlength="32" value="${E(name)}" autocomplete="given-name" placeholder="Например, Саша"></label>${submit(required?'Продолжить':'Сохранить')}</form>`,required?'welcome':'');
  D.querySelector('#profileNameForm button.primary').disabled=!name;
 }
 function openAfterName(mode){if(!cleanUserName(prefs.userName))profileEditor(mode);else if(mode==='learn')trainingStart();else{D.close();render()}}
 const petName=(k=prefs.pet)=>!T&&k===prefs.pet&&prefs.names?.[k]?prefs.names[k]:pets[petOk(k)?k:'cap'][0];
-function petPrefs(raw){return {started:!!raw.started,...(cleanUserName(raw.userName)?{userName:cleanUserName(raw.userName)}:{}),pet:petOk(raw.pet)?raw.pet:'',talk:raw.talk!==false,skin:raw.skin==='winter'?'winter':'',names:Object.fromEntries(Object.keys(pets).filter(k=>typeof raw.names?.[k]==='string'&&raw.names[k].trim()).map(k=>[k,raw.names[k].trim().slice(0,24)]))}}
+function petPrefs(raw){return {started:!!raw.started,...(cleanUserName(raw.userName)?{userName:cleanUserName(raw.userName)}:{}),pet:petOk(raw.pet)?raw.pet:'',talk:raw.talk!==false,skin:['chef','scarf','winter'].includes(raw.skin)?raw.skin:'',names:Object.fromEntries(Object.keys(pets).filter(k=>typeof raw.names?.[k]==='string'&&raw.names[k].trim()).map(k=>[k,raw.names[k].trim().slice(0,24)]))}}
 function setPetPrefs(next){if(!writeLocal(PK,next))return false;prefs=next;render();return true}
 const winterArt='<path d="M22 30Q28 9 44 12Q58 13 61 24L55 29Z" fill="#bd293e"/><path d="m21 30 33-4" stroke="#fff8ed" stroke-width="6" stroke-linecap="round"/><circle cx="61" cy="24" r="4.7" fill="#fff8ed"/><path d="M22 60q17 8 36 0m-9 5 1 11m6-12 3 10" fill="none" stroke="#b8273c" stroke-width="6" stroke-linecap="round"/>';
-const festivalArt=()=>`<span class="festival-art" aria-hidden="true">${avatar(undefined,true)}</span>`;
+const chefArt='<path d="M23 27c-7-8 1-15 8-12 0-10 18-11 20 0 9-2 15 7 8 14l-2 5H25Z" fill="#fffaf0" stroke="#8d6871" stroke-width="2"/><path d="M25 29h32v7H25z" fill="#a7334c"/>',scarfArt='<path d="M22 58q18 9 36 0v9q-17 10-36 0Z" fill="#5c997b" stroke="#f2eadc" stroke-width="1.5"/><path d="M48 64h8l2 13h-8z" fill="#5c997b" stroke="#f2eadc" stroke-width="1.5"/>';
+const festivalArt=()=>`<span class="festival-art" aria-hidden="true">${avatar(undefined,'winter')}</span>`;
 const seasonSnow=count=>`<span class="season-snow" aria-hidden="true">${Array.from({length:count},(_,i)=>{const duration=12+(i*7%13);return `<i style="--x:${(i*37+6)%99}%;--y:${(i*31+9)%97}%;--size:${2+i%3}px;--duration:${duration}s;--delay:${-(i*1.618%1)*duration}s"></i>`}).join('')}</span>`;
 const lights=()=>`<span class="festival-lights" aria-hidden="true">${'<i></i>'.repeat(9)}</span>`;
 const firs=()=>`<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
 const seasonStars=()=>'<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
-function festivalCard(data=S){const h=data.holiday;
- if(seasonPhase()==='upcoming')return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Предстоящее событие</small><strong>Новогодний стол</strong><small>Старт: <time datetime="2026-12-20">20 декабря 2026</time></small>${seasonClock()}</span>${festivalArt()}`,'season','home-cover festival festival-cover festival-upcoming');
- if(!seasonOpen())return '';
- return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">Сезонное событие</small><strong>Новогодний стол</strong><small>${seasonDates}</small>${seasonClock()}<span>${h.unlocked?'Праздничный стол готов!':`Блюда готовы: ${h.done.length} из 3`}</span><small>Награда: Новогодний наряд</small><b>Открыть событие ›</b></span>${festivalArt()}`,'season','home-cover festival festival-cover');
+function festivalCard(data=S){const h=data.holiday,upcoming=seasonPhase()==='upcoming';
+ const progress=h.unlocked?'Праздничный стол готов!':`Готово блюд: ${h.done.length} из 3`;
+ const date=upcoming?`Старт: <time datetime="2026-12-20">20 декабря 2026</time>`:`${seasonDates}`;
+ const details=`<small class="festival-description">${upcoming?'Мы готовим кое-что особенное к Новому году. Подробности — после старта!':'Приготовь три блюда и открой новогодний наряд.'}</small><small class="festival-date">${date}</small>`;
+ if(!upcoming&&!seasonOpen())return '';
+ return B(`${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">НОВОГОДНЕЕ СОБЫТИЕ</small><strong>Новогодний стол</strong>${details}${seasonClock()}${upcoming?'':`<span class="festival-progress">${progress}</span><b>Открыть событие ›</b>`}</span>${festivalArt()}`,'season','home-cover festival festival-cover'+(upcoming?' festival-upcoming':''));
+}function profileCover(data){
+ const name=cleanUserName(prefs.userName);
+ return B(`<span class="profile-top"><span class="profile-identity"><small>Профиль</small><strong>${name?E(name):'Добавить имя'}</strong></span><span class="profile-arrow" aria-hidden="true">›</span></span>`,'stats','home-cover profile-cover');
 }
-function profileCover(data){
- const name=cleanUserName(prefs.userName), recipes=data.recipes.length, stocks=Object.keys(data.stock).length;
- return B(`<span class="profile-top"><span><small>Мой профиль</small><strong>${name?E(name):'Добавить имя'}</strong></span></span><span class="profile-stats"><span><b>${recipes}</b> Рецепты</span><span><b>${stocks}</b> Заготовки в морозилке</span></span>`,'profile','home-cover profile-cover');
-}
+function statTile(label,value,detail=''){return `<article class="stat-tile"><strong>${value}</strong><span>${label}</span>${detail?`<small>${detail}</small>`:''}</article>`}
+function stats(){const a=awardState(),frozen=Object.values(S.stock),portions=frozen.reduce((n,x)=>n+(x.n||0),0),medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0),events=S.holiday.unlocked?1:0,outfits=3+events;
+ return H('Статистика','home',B('Изменить профиль','profile','quiet'))+`<section class="stats-section"><h2>Кухня</h2><div class="stats-grid">${statTile('Рецептов',S.recipes.length)}${statTile('Блюд приготовлено',a.cooking)}${statTile('Добавлено в морозилку',a.freezer,'операций')}${statTile('Порций сейчас в запасе',portions)}${statTile('Блюд в меню',P().length)}</div></section><section class="stats-section"><h2>Достижения</h2><div class="stats-grid">${statTile('Медалей',medals,'из 24')}${statTile('Событий пройдено',events)}${statTile('Нарядов доступно',outfits,'включая стартовые')}</div></section>`}
 function home(){
  const data=T?real:S,a=data.awards, next=Object.entries(awardGroups).flatMap(([key,[, , ,names]])=>{const value=key==='recipes'?a.recipes.length:a[key],j=milestones.findIndex(x=>x>value);return j<0?[]:[{value,total:milestones[j],name:names[j]}]}).sort((a,b)=>a.total-a.value-(b.total-b.value))[0];
  const medals=Object.keys(awardGroups).reduce((sum,k)=>sum+milestones.filter(n=>n<=(k==='recipes'?a.recipes.length:a[k])).length,0);
- return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${100*medals/24}%"></i></span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-cover">${petOk(prefs.pet)?avatar():'<span aria-hidden="true">🐾</span>'}<span><strong>${petOk(prefs.pet)?E(petName()):'Выбрать питомца'}</strong>${petOk(prefs.pet)?`<small>${E(pets[prefs.pet][1])}</small>`:''}${petOk(prefs.pet)?`<small class="pet-home-detail">Наряд: ${prefs.skin==='winter'&&data.holiday.unlocked?'новогодний':'обычный'}</small>`:''}</span></span>`,'petSettings','home-cover pet-home-cover')}</div>`;
-}
-function seasonView(){const h=S.holiday;
+ const pet=petOk(prefs.pet)?`${avatar()}<span><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></span>`:'<span class="pet-home-paw" aria-hidden="true">🐾</span><span><strong>Выбрать питомца</strong><small>Настроить помощника</small></span>';
+ return H('Главная','',settingsButton())+`<div class="home-stack">${profileCover(data)+festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${100*medals/24}%"></i></span>${next?`<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>`:'<small>Все медали собраны!</small>'}`,'achievements','home-cover hall-cover')}${B(`<span class="pet-home-title">Мой питомец</span><span class="pet-cover">${pet}<span class="pet-menu-action">Настроить <b aria-hidden="true">›</b></span></span>`,'petSettings','home-cover pet-home-cover')}</div>`;
+}function seasonView(){const h=S.holiday;
  if(!seasonOpen())return H('Новогодний стол','home')+`<p>${seasonPhase()==='ended'?'Событие завершилось.':'Событие начнётся 20 декабря.'}</p>`;
  const list=h.picks.map(id=>`<li><strong>${E(R(id)?.name??'Удалённый рецепт')}</strong><span class="dish-state${h.done.includes(id)?' dish-done':''}">${h.done.includes(id)?'Готово ✓':'Ещё не готово'}</span>${!h.done.includes(id)&&R(id)?B('К рецепту','recipe','quiet',id):''}</li>`).join('');
  const won=h.unlocked;
@@ -370,7 +376,7 @@ function pickSeason(){const h=S.holiday, free=S.recipes.filter(r=>!h.done.includ
 function petSettings(){
  if(!petOk(prefs.pet)){choose(true);return}
  const winter=S.holiday.unlocked, on=prefs.talk!==false;
- sheet('Мой питомец',`<div class="pet-cover">${avatar()}<strong>${E(petName())}</strong></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet]??'')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="">Обычный</option>${winter?`<option value="winter" ${prefs.skin==='winter'?'selected':''}>Новогодний наряд</option>`:''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца','changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>','toggleTalk','setting-row','','role="switch" aria-checked="'+on+'"')}</div>`);
+ sheet('Мой питомец',`<div class="pet-cover">${avatar()}<strong>${E(petName())}</strong></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet]??'')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin?'selected':''}>Обычный</option><option value="chef" ${prefs.skin==='chef'?'selected':''}>Шеф-повар</option><option value="scarf" ${prefs.skin==='scarf'?'selected':''}>Уютный шарф</option>${winter?`<option value="winter" ${prefs.skin==='winter'?'selected':''}>Новогодний наряд</option>`:''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца','changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>','toggleTalk','setting-row','','role="switch" aria-checked="'+on+'"')}</div>`);
 }
 
 function onExtra(a,id,b,e){switch(a){
@@ -398,10 +404,10 @@ case 'guideNext':guideNext();return true;
 case 'leaveGuide':confirmSheet('Выйти из обучения?','discardGuide','Выйти без сохранения','Пробные изменения не попадут в твои данные.');return true;
 case 'keepGuide':if(T?.stage===5)leaveTraining(true);return true;
 case 'discardGuide':if(T)leaveTraining(false);return true;
-case 'recipeActions':if(T?.stage===1&&T.id===id&&!S.plan[id]&&V==='recipes'&&T.gesture<4){const side=T.gesture<2?'right':'left',w=guideCard();swipeSet(w,side);gestureSeen(w,side);return true}if(R(id))sheet(R(id).name,B('Начать готовку','swipeCook','primary action',id)+B(S.plan[id]?'К плану':'В план','swipePlan','soft action',id)+B('Удалить','recipeDelete','warn action',id));return true;
+case 'recipeActions':if(T?.stage===1&&T.id===id&&!S.plan[id]&&V==='recipes'&&T.gesture<4){const side=T.gesture<2?'right':'left',w=guideCard();swipeSet(w,side);gestureSeen(w,side);return true}if(R(id))sheet(R(id).name,B('Начать готовку','swipeCook','primary action',id)+B(S.plan[id]?'В меню':'Добавить в меню','swipePlan','soft action',id)+B('Удалить','recipeDelete','warn action',id));return true;
 case 'swipeCook':if(T?.stage===1&&T.id===id&&!S.plan[id]){if(T.gesture===1)guideNext();return true}if(D.open)D.close();startRecipe(id);return true;
 case 'swipePlan':if(!R(id))return true;if(!S.plan[id])adjust(id,R(id).n);if(D.open)D.close();go('plan');return true;
-case 'recipeDelete':{const r=R(id);if(!r)return true;if(T?.id===id){sheet('Учебный рецепт',`<p>Этот рецепт нужен для пробной готовки.</p>${act('Продолжить','close')}`);return true}sheet(`Удалить рецепт «${r.name}»?`, `<p>${S.plan[id]?'Блюдо исчезнет из плана, а список покупок пересчитается. ':''}Запасы в морозилке останутся.</p>${B('Удалить','recipeDeleteYes','danger action',id)}${act('Отмена','close','soft')}`);return true;}
+case 'recipeDelete':{const r=R(id);if(!r)return true;if(T?.id===id){sheet('Учебный рецепт',`<p>Этот рецепт нужен для пробной готовки.</p>${act('Продолжить','close')}`);return true}sheet(`Удалить рецепт «${r.name}»?`, `<p>${S.plan[id]?'Блюдо исчезнет из меню, а список покупок пересчитается. ':''}Запасы в морозилке останутся.</p>${B('Удалить','recipeDeleteYes','danger action',id)}${act('Отмена','close','soft')}`);return true;}
 case 'recipeDeleteYes':{const r=R(id);if(!r||T?.id===id)return true;if(S.stock[id])S.stock[id].art=artIndex(r.name,r.art);S.recipes=S.recipes.filter(x=>x.id!==id);delete S.plan[id];if(!T&&S.holiday)S.holiday.picks=S.holiday.picks.filter(x=>x!==id||S.holiday.done.includes(id));if(!P().length)awardState().planCounted=false;delete S.cooks['plan:'+id];delete S.cooks['solo:'+id];reaction='';prune();save();D.close();render();return true;}
 case 'backup':if(T){sheet('Учебная копия',`<p>Резервные копии доступны после выхода из пробной готовки.</p>${act('Продолжить','close')}`);return true}return false;
 case 'close':if(D.classList.contains('welcome')||D.classList.contains('tutorial-result'))return true;return false;
@@ -427,23 +433,12 @@ function syncUpdateSpotlight(){
 function positionStartGuide(reveal=false){
  if(!T||guideLayer.hidden||D.open)return;
  const target=document.querySelector('.guide-target');
- guideLayer.classList.remove('start-guide-above');
  if(!target)return;
- const homeProfilePetStep=T.stage===5&&V==='home'&&(T.homeTip??0)<homeTips().length;
- if(homeProfilePetStep){
-  const r=target.getBoundingClientRect(),g=guideLayer.getBoundingClientRect();
-  if(reveal&&!N.contains(target)&&!target.contains(document.activeElement)&&r.bottom>g.top-12){
-   scrollBy({top:r.bottom-(g.top-12),behavior:'instant'});syncUpdateSpotlight();
-  }
-  return;
- }
  const r=target.getBoundingClientRect(),g=guideLayer.getBoundingClientRect();
  if(r.top>=0&&r.bottom<=g.top-6)return;
- if(r.top>=g.height+20&&r.bottom<=innerHeight){guideLayer.classList.add('start-guide-above');return;}
  if(reveal&&!N.contains(target)&&!target.contains(document.activeElement)){
-  const center=Math.max(8,(g.top-r.height)/2);
-  scrollBy({top:r.top-center,behavior:'instant'});
-  positionStartGuide();syncUpdateSpotlight();
+  scrollBy({top:r.bottom-(g.top-16),behavior:'instant'});
+  syncUpdateSpotlight();
  }
 }
 function positionUpdateTour(){
