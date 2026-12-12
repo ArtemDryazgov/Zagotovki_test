@@ -1,0 +1,15 @@
+{
+  "name": "zagotovki",
+  "version": "6.1.0",
+  "private": true,
+  "description": "Веб-приложение для домашних рецептов, плана готовки и запасов в морозилке",
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "serve": "python3 -m http.server 8080",
+    "check:version": "node scripts/check-version.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}
