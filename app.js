@@ -246,6 +246,28 @@ function confirmSheet(title, a, label, note = '') {
     `${note ? `<p>${E(note)}</p>` : ''}${act(label, a)}${act('Отмена', 'close', 'quiet')}`
   );
 }
+function cartStatus(x) {
+  if (S.checks[x.k]) return 'bought';
+  const mark = S.cartHome?.[x.k];
+  if (mark === 0) return 'needed';
+  if (typeof mark === 'number') return x.q <= mark + 1e-8 ? 'home' : 'needed';
+  return S.usualHome?.[x.i] ? 'home' : 'needed';
+}
+function cartChoice(x) {
+  const state = cartStatus(x);
+  const label = { needed: 'Нужно купить', home: 'Есть дома', bought: 'Куплено' }[state];
+  return B(`<span class="grow"><strong>${E(G(x.i).name)}</strong><small>${E(fmt(x.q))} ${E(x.u)}</small></span><span class="cart-badge ${state}">${label}</span>`, 'cartItem', 'row cart-choice', x.k);
+}
+function openCartItem(key) {
+  const x = buys().find(i => i.k === key);
+  if (!x || T) return;
+  const state = cartStatus(x);
+  sheet(G(x.i).name, `<p>${E(fmt(x.q))} ${E(x.u)} · ${{ needed: 'Нужно купить', home: 'Есть дома', bought: 'Куплено' }[state]}</p>
+    ${B('Купил', 'cartBought', state === 'bought' ? 'soft action' : 'primary action', key)}
+    ${B('Есть дома', 'cartAtHome', 'soft action', key)}
+    ${B('Вернуть в покупки', 'cartNeeded', 'quiet action', key)}
+    ${B(S.usualHome?.[x.i] ? 'Убрать из «Обычно есть»' : 'Отметить «Обычно есть»', 'cartUsual', 'quiet action', key)}`);
+}
 function buys() {
   let m = {};
   for (let [id, n] of P()) {
@@ -268,15 +290,17 @@ function buys() {
     .filter((x) => x.q > 0 && G(x.i))
     .sort(
       (a, b) =>
-        Number(!!S.checks[a.k]) - Number(!!S.checks[b.k]) ||
+        Number(cartStatus(a) !== 'needed') - Number(cartStatus(b) !== 'needed') ||
         G(a.i).name.localeCompare(G(b.i).name, 'ru')
     );
 }
 function prune() {
-  let keys = new Set(buys().map((x) => x.k));
-  Object.keys(S.checks).forEach((k) => {
-    if (!keys.has(k)) delete S.checks[k];
-  });
+  const live = new Map(buys().map((x) => [x.k, x.q]));
+  const keys = new Set(live.keys());
+  for (const [k, q] of Object.entries(S.cartHome || {}))
+    if (q > 0 && live.get(k) > q + 1e-8) S.cartHome[k] = 0;
+  for (const map of [S.checks, S.cartHome || {}])
+    for (const k of Object.keys(map)) if (!keys.has(k)) delete map[k];
 }
 function ingredients(r, n) {
   return r.lines
@@ -299,8 +323,26 @@ function dishArt(id, name, choice) {
   const color = tones[Array.from(id).reduce((a, c) => a + c.charCodeAt(0), 0) % tones.length];
   return `<span class="dish-art" style="--tile:${color}" aria-hidden="true"><svg viewBox="0 0 64 56"><ellipse cx="32" cy="29" rx="25" ry="20" fill="#fff8ed"/><ellipse cx="32" cy="29" rx="20" ry="15" fill="none" stroke="#a95e5833"/>${item}</svg></span>`;
 }
+function oldestKnown(x) {
+  return stockBatches(x).filter(b => b.n > 0 && b.date && dateOK(b.date)).sort((a,b) => a.date.localeCompare(b.date))[0];
+}
+function oldDishes() {
+  const today = Date.parse(localDate() + 'T00:00:00Z');
+  return Object.entries(S.stock).filter(([, x]) => x.n > 0).flatMap(([id, x]) => {
+    const b = oldestKnown(x);
+    return b ? [{ id, name: x.name, ...b, days: Math.round((today - Date.parse(b.date + 'T00:00:00Z')) / 86400000) }] : [];
+  }).sort((a,b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ru')).slice(0,3);
+}
+const pluralRu = new Intl.PluralRules('ru');
+const daysLabel = n => !n ? 'Заморожено сегодня' : `${n} ${{one:'день', few:'дня', many:'дней', other:'дня'}[pluralRu.select(n)]} в морозилке`;
 function freezer() {
-  const list = Object.entries(S.stock);
+  const list = Object.entries(S.stock).sort(([,a],[,b]) =>
+    (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
+  if (!T) return H('Морозилка', '', settingsButton()) +
+    (list.length ? `<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x]) => {
+      const first = oldestKnown(x);
+      return `<article class="freezer-card">${B(`${dishArt(id, x.name, x.art)}<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`, 'stock', 'row pile', id)}${B('Достать 1 порцию', 'stockQuickTake', 'soft action', id)}</article>`;
+    }).join('')}</section>` : '<p class="empty-note">Здесь будут твои заготовки.</p>') + act('+ Добавить заготовку', 'stockAdd');
   let out =
     H('Морозилка', '', settingsButton()) +
     (!T && fresh && reaction && prefs.talk !== false && petOk(prefs.pet)
@@ -372,6 +414,7 @@ function render() {
   if (V === 'recipe' && r)
     out =
       H(r.name, 'recipes', B('Изменить', 'edit')) +
+      batchNote(r) +
       `<h2>Ингредиенты · ${r.n} шт.</h2>` +
       ingredients(r, r.n) +
       act('Начать готовку', 'solo') +
@@ -396,7 +439,15 @@ function render() {
           act('Очистить меню', 'clearAsk', 'warn')
         : '');
   if (V === 'cart') {
-    let items = buys(),
+    const rows = buys();
+    if (!T) {
+      const needed = rows.filter(x => cartStatus(x) === 'needed');
+      const done = rows.filter(x => cartStatus(x) !== 'needed');
+      out = H('Список покупок', 'plan', B('⋯', 'cartMenu', 'quiet', '', 'aria-label="Настройки списка покупок"')) +
+        `<h2>Нужно купить · ${needed.length}</h2>${needed.map(cartChoice).join('') || '<p class="empty-note">Покупок не осталось.</p>'}
+        ${done.length ? `<h2>Уже есть · ${done.length}</h2>${done.map(cartChoice).join('')}` : ''}`;
+    } else {
+    let items = rows,
       done = items.filter((x) => S.checks[x.k]).length;
     out =
       H('Список покупок', 'plan', B('⋯', 'cartMenu', 'quiet', '', 'aria-label="Меню корзины"')) +
@@ -404,6 +455,7 @@ function render() {
       items
         .map((x) => check(G(x.i).name, `${fmt(x.q)} ${x.u}`, 'buy', x.k, S.checks[x.k]))
         .join('');
+    }
   }
   if (V === 'cookList')
     out =
@@ -423,6 +475,7 @@ function render() {
       n = C === 'plan' ? x?.n || S.plan[I] || r.n : r.n;
     out =
       H(r.name, C === 'plan' ? 'cookList' : 'recipeBack') +
+      batchNote(r, true) +
       cookProgress(x?.marks.length || 0, r.steps.length) +
       `<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r, n)}</details>` +
       r.steps.map((s, j) => check(s, '', 'step', j, x?.marks.includes(j))).join('') +
@@ -597,13 +650,28 @@ function stock(id) {
   );
 }
 const actId = (t, a, id) => B(t, a, 'quiet action', id);
+function noteField(value = '') {
+  return `<label class="field batch-note-field">Заметка на следующий раз <span>(необязательно)</span><textarea name="lastNote" maxlength="240" rows="2" placeholder="Например: соли чуть меньше">${E(value)}</textarea></label>`;
+}
+function saveBatchNote(r, raw, allowDelete = false) {
+  if (!r || T) return;
+  const note = String(raw ?? '').trim().slice(0, 240);
+  if (note) r.lastNote = note;
+  else if (allowDelete) delete r.lastNote;
+}
+function batchNote(r, withPet = false) {
+  if (T) return '';
+  const prepared = r.lastNote ? `<p>${E(r.lastNote)}</p>` : '';
+  if (withPet && !prepared) return '';
+  return `<aside class="batch-note"><strong>С прошлой готовки</strong>${prepared}${!withPet ? B(r.lastNote ? 'Изменить заметку' : '+ Добавить заметку', 'editBatchNote', 'quiet', r.id) : (prefs.talk !== false && petOk(prefs.pet) ? `<span class="batch-note-pet">${E(petName())} напоминает</span>` : '')}</aside>`;
+}
 function finish() {
   let r = R(I),
     id = I,
     n = C === 'plan' ? S.cooks[ck()]?.n || S.plan[id] || r.n : r.n;
   sheet(
     'Завершить готовку',
-    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : ''}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
+    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : ''}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
   );
 }
 function finishMark(frozen = false) {
@@ -678,6 +746,7 @@ function valid(x) {
         Array.isArray(r.steps) &&
         r.steps.length &&
         r.steps.every((s) => text(s, 240)) &&
+        (r.lastNote === undefined || text(r.lastNote, 240)) &&
         Array.isArray(r.lines) &&
         r.lines.length &&
         r.lines.every(
@@ -696,6 +765,11 @@ function valid(x) {
   let rs = new Map(x.recipes.map((r) => [r.id, r]));
   return (
     rs.size === x.recipes.length &&
+    (x.usualHome === undefined || (isObj(x.usualHome) && Object.entries(x.usualHome).every(([k, v]) => iset.has(k) && v === true))) &&
+    (x.cartHome === undefined || (isObj(x.cartHome) && Object.entries(x.cartHome).every(([k, v]) => {
+      const [ingredient, unit, ...rest] = k.split('|');
+      return !rest.length && iset.has(ingredient) && units.includes(unit) && Number.isFinite(v) && v >= 0;
+    }))) &&
     Object.entries(x.plan).every(([k, n]) => rs.has(k) && int(n, 1, 9999)) &&
     Object.entries(x.checks).every(
       ([k, v]) =>
@@ -782,6 +856,7 @@ function adjust(id, n) {
   if (!Number.isFinite(n)) return;
   const old = S.plan[id];
   S.plan[id] = Math.max(1, Math.min(9999, Math.round(n)));
+  prune();
   if (T?.stage === 1 && id === T.id && old && old !== S.plan[id]) T.stage = 2;
   save();
   if (V === 'plan') renderGuide();
@@ -904,6 +979,7 @@ document.addEventListener('click', (e) => {
       break;
     case 'resetChecks':
       S.checks = {};
+      S.cartHome = {};
       save();
       D.close();
       render();
@@ -924,11 +1000,40 @@ document.addEventListener('click', (e) => {
       S.plan = {};
       if (!T) awardState().planCounted = false;
       S.checks = {};
+      S.cartHome = {};
       for (let k of Object.keys(S.cooks)) if (k.startsWith('plan:')) delete S.cooks[k];
       save();
       D.close();
       render();
       break;
+    case 'cartItem':
+      openCartItem(id);
+      break;
+    case 'cartBought':
+    case 'cartAtHome':
+    case 'cartNeeded':
+    case 'cartUsual': {
+      const x = buys().find(item => item.k === id);
+      if (!x || T) break;
+      const local = S.cartHome ??= {};
+      const usual = S.usualHome ??= {};
+      if (a === 'cartUsual') {
+        if (usual[x.i]) delete usual[x.i];
+        else usual[x.i] = true;
+        delete local[id];
+      } else if (a === 'cartBought') {
+        S.checks[id] = true;
+        delete local[id];
+      } else {
+        delete S.checks[id];
+        local[id] = a === 'cartAtHome' ? x.q : 0;
+      }
+      save();
+      D.close();
+      render();
+      Array.from(A.querySelectorAll('[data-a="cartItem"]')).find(el => el.dataset.id === id)?.focus({ preventScroll: true });
+      break;
+    }
     case 'buy': {
       const before = new Map(
         Array.from(A.querySelectorAll('[data-a=buy]'), (x) => [
@@ -1005,11 +1110,45 @@ document.addEventListener('click', (e) => {
     case 'finishYes':
       finish();
       break;
+    case 'editBatchNote':
+      if (!T && R(id)) sheet('Заметка к рецепту', `<form id="batchNoteEdit" data-id="${E(id)}">${noteField(R(id).lastNote)}${submit('Сохранить заметку')}</form>`);
+      break;
     case 'finishWithout': {
+      saveBatchNote(R(I), $('stockFinish')?.elements.lastNote?.value);
       let { id, planned } = finishMark();
       save();
       D.close();
       go(planned ? 'plan' : 'recipe', planned ? '' : id, 'solo', true);
+      break;
+    }
+    case 'stockQuickTake': {
+      const old = S.stock[id];
+      if (!old || T) break;
+      takeStock(id, 1);
+      render();
+      toast('Достали 1 порцию', () => { S.stock[id] = old; save(); render(); });
+      break;
+    }
+    case 'homeOldStock':
+      if (!T && S.stock[id]) {
+        if (D.open) D.close();
+        go('freezer');
+        stock(id);
+      }
+      break;
+    case 'petHint': {
+      if (T || !petOk(prefs.pet) || prefs.talk === false) { petSettings(); break; }
+      const first = oldDishes()[0];
+      sheet(petName(), first
+        ? speech(`Первым можно достать: ${first.name}. ${daysLabel(first.days)}.`) + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
+        : speech('Когда появятся партии с датами, я подскажу, что съесть первым.') + act('Настройки питомца', 'petSettings', 'soft'));
+      break;
+    }
+    case 'resumeHome': {
+      const split = id.indexOf(':');
+      const mode = id.slice(0, split);
+      const rid = id.slice(split + 1);
+      if (R(rid)) go('cook', rid, mode);
       break;
     }
     case 'stock':
@@ -1144,6 +1283,13 @@ document.addEventListener('submit', (e) => {
     d = new FormData(f),
     id = f.dataset.id,
     n = Number(d.get('n'));
+  if (f.id === 'batchNoteEdit') {
+    saveBatchNote(R(id), d.get('lastNote'), true);
+    save();
+    D.close();
+    render();
+    return;
+  }
   if (f.id === 'profileNameForm') {
     const name = cleanUserName(d.get('userName')),
       mode = f.dataset.mode;
@@ -1298,7 +1444,10 @@ document.addEventListener('submit', (e) => {
       }
       T.stage = 4;
     }
-    if (finishing) finishMark(true);
+    if (finishing) {
+      saveBatchNote(r, d.get('lastNote'));
+      finishMark(true);
+    }
     else if (!T) {
       const a = awardState();
       noteAwards(
@@ -2363,6 +2512,27 @@ function stats() {
     `<section class="stats-section"><h2>Кухня</h2><div class="stats-grid">${statTile('Рецептов', S.recipes.length)}${statTile('Блюд приготовлено', a.cooking)}${statTile('Добавлено в морозилку', a.freezer, 'операций')}${statTile('Порций сейчас в запасе', portions)}${statTile('Блюд в меню', P().length)}</div></section><section class="stats-section"><h2>Достижения</h2><div class="stats-grid">${statTile('Медалей', medals, 'из 24')}${statTile('Событий пройдено', events)}${statTile('Нарядов доступно', outfits, 'включая стартовые')}</div></section>`
   );
 }
+function kitchenToday() {
+  const active = Object.keys(S.cooks).reverse().find(k => {
+    const [mode,id] = k.split(':');
+    return R(id) && (mode !== 'plan' || S.plan[id]) && !S.cooks[k].done && S.cooks[k].marks.length;
+  });
+  const upcoming = P().filter(([id]) => !S.cooks['plan:' + id]?.done);
+  const shopping = buys().filter(x => cartStatus(x) === 'needed').length;
+  let title = 'Что приготовим?', label = 'Составить меню', action = 'plan', id = '';
+  if (active) {
+    title = R(active.split(':')[1]).name;
+    label = 'Продолжить готовку'; action = 'resumeHome'; id = active;
+  } else if (upcoming.length && shopping) {
+    title = 'Список покупок готов'; label = 'Открыть список покупок'; action = 'cart';
+  } else if (upcoming.length) {
+    title = 'Можно начинать готовку'; label = 'Начать готовку'; action = 'cookList';
+  }
+  const featured = active ? R(active.split(':')[1]) : upcoming[0] && R(upcoming[0][0]);
+  const list = oldDishes();
+  return `<section class="kitchen-hero"><span class="kitchen-kicker">НА СЕГОДНЯ</span>${featured ? dishArt(featured.id, featured.name, featured.art) : ''}<h2>${E(title)}</h2>${B(label,action,'primary action',id)}</section>
+    ${list.length ? `<section class="old-dishes"><h2>Что съесть первым</h2>${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</section>` : ''}`;
+}
 function home() {
   const data = T ? real : S,
     a = data.awards,
@@ -2382,8 +2552,9 @@ function home() {
     ? `${avatar()}<span><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></span>`
     : '<span class="pet-home-paw" aria-hidden="true">🐾</span><span><strong>Выбрать питомца</strong><small>Настроить помощника</small></span>';
   return (
-    H('Главная', '', settingsButton()) +
-    `<div class="home-stack">${profileCover(data) + festivalCard(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${(100 * medals) / 24}%"></i></span>${next ? `<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>` : '<small>Все медали собраны!</small>'}`, 'achievements', 'home-cover hall-cover')}${B(`<span class="pet-home-title">Мой питомец</span><span class="pet-cover">${pet}<span class="pet-menu-action">Настроить <b aria-hidden="true">›</b></span></span>`, 'petSettings', 'home-cover pet-home-cover')}</div>`
+    H(T ? 'Главная' : 'Заготовки', '', (T ? '' : B('🐾', 'petHint', 'quiet kitchen-paw', '', 'aria-label="Питомец"')) + settingsButton()) +
+    (T ? '' : kitchenToday()) +
+    `<div class="home-stack">${festivalCard(data) + profileCover(data)}${B(`<strong>🏅 Зал кулинарной славы</strong><span>Собрано ${medals} из 24 медалей</span><span class="home-medal-track" aria-hidden="true"><i style="--medals:${(100 * medals) / 24}%"></i></span>${next ? `<small>Ближайшая цель: ${E(next.name)} · ${next.value} из ${next.total}</small>` : '<small>Все медали собраны!</small>'}`, 'achievements', 'home-cover hall-cover')}${B(`<span class="pet-home-title">Мой питомец</span><span class="pet-cover">${pet}<span class="pet-menu-action">Настроить <b aria-hidden="true">›</b></span></span>`, 'petSettings', 'home-cover pet-home-cover')}</div>`
   );
 }
 function seasonView() {

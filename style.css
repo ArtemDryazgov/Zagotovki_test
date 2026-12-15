@@ -2855,3 +2855,43 @@ main[data-view='home'] .festival-copy > b {
     font-size: 0.69rem;
   }
 }
+
+/* Kitchen refresh */
+:root {
+  --kitchen-paper: #faf6ef;
+  --kitchen-ink: #32271e;
+  --kitchen-muted: #705b4d;
+  --kitchen-accent: #943f2b;
+  --kitchen-line: #e8dace;
+}
+body { background-color: var(--kitchen-paper); color: var(--kitchen-ink); }
+main .primary { background: var(--kitchen-accent); color: white; }
+main[data-view="home"] > header { margin-bottom: 20px; }
+main[data-view="home"] .kitchen-paw { min-width: 44px; padding: 5px; background: #f0e2d4; color: var(--kitchen-ink); }
+.kitchen-hero { position: relative; isolation: isolate; overflow: hidden; background: #f0e1d1; border-radius: 24px; padding: 22px 18px 16px; }
+.kitchen-kicker { color: #724a39; font-size: .73rem; font-weight: 750; letter-spacing: .12em; }
+.kitchen-hero h2 { font-size: clamp(24px, 7vw, 36px); letter-spacing: -.04em; line-height: 1.12; margin: 8px 0 16px; overflow-wrap: anywhere; }
+.kitchen-hero:has(.dish-art) h2 { max-width: 74%; }
+.kitchen-hero > .dish-art { position: absolute; top: 16px; right: 12px; width: clamp(48px, 16vw, 78px); height: auto; z-index: -1; }
+.kitchen-hero > .action { margin: 0; width: 100%; }
+.old-dishes { margin: 22px 0; }
+.old-dishes h2 { font-size: 1.22rem; }
+.old-dishes .row, .cart-choice { width: 100%; text-align: left; background: transparent; border: 0; border-radius: 0; border-bottom: 1px solid var(--kitchen-line); box-shadow: none; padding: 12px 4px; min-height: 53px; }
+.old-dishes small, .freezer-card small, .cart-choice small { display: block; color: var(--kitchen-muted); margin-top: 3px; }
+main[data-view="home"] .home-stack { margin-top: 18px; }
+main[data-view="home"] .profile-cover, main[data-view="home"] .hall-cover, main[data-view="home"] .pet-home-cover { min-height: 0; }
+.freezer-cards { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 188px), 1fr)); margin-bottom: 16px; }
+.freezer-card { display: grid; align-content: space-between; padding: 10px 12px; background: #f4e8db; border-radius: 19px; min-width: 0; }
+.freezer-card .pile { display: flex; padding: 6px 0; background: transparent; border: 0; box-shadow: none; text-align: left; width: 100%; min-width: 0; min-height: 52px; overflow-wrap: anywhere; }
+.freezer-card .pile .dish-art { width: 47px; height: auto; flex: 0 0 47px; }
+.freezer-card .action { margin: 7px 0 0; }
+.cart-badge { border-radius: 100px; padding: 5px 8px; font-size: .78rem; line-height: 1.2; text-align: center; flex-shrink: 0; background: #efdfd2; color: #603b30; }
+.cart-badge.bought { background: #e3eadc; color: #3a5232; }
+.cart-badge.home { background: #f1e7ca; color: #62491b; }
+.cart-choice .grow { overflow-wrap: anywhere; min-width: 0; }
+.batch-note { background: #f1e6d6; border-radius: 16px; padding: 12px 15px; margin: 0 0 14px; }
+.batch-note p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.batch-note :is(button, span) { color: var(--kitchen-muted); }
+.batch-note-pet { display: block; margin-top: 6px; font-size: .82rem; }
+.batch-note-field textarea { font: inherit; color: inherit; width: 100%; padding: 10px; resize: vertical; border-radius: 10px; border: 1px solid #ba9b89; background: #fffaf3; }
+.batch-note-field span { font-size: .82rem; }
