@@ -2895,3 +2895,87 @@ main[data-view="home"] .profile-cover, main[data-view="home"] .hall-cover, main[
 .batch-note-pet { display: block; margin-top: 6px; font-size: .82rem; }
 .batch-note-field textarea { font: inherit; color: inherit; width: 100%; padding: 10px; resize: vertical; border-radius: 10px; border: 1px solid #ba9b89; background: #fffaf3; }
 .batch-note-field span { font-size: .82rem; }
+
+/* Compact kitchen dashboard */
+#app[data-view='home'] > header { gap: 6px; justify-content: space-between; margin-block-end: 20px; }
+#app[data-view='home'] > header h1 { font-size: clamp(22px, 7vw, 35px); letter-spacing: -.055em; }
+.kitchen-header-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+#app[data-view='home'] .kitchen-header-actions button,
+.kitchen-icon { display: inline-grid; place-items: center; width: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 50%; border: 0; background: #f0e2d4; color: #654435; box-shadow: none; }
+.kitchen-icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#app[data-view='home'] .kitchen-hero { padding: 16px; }
+.kitchen-hero-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(72px, 25vw, 125px); gap: 4px; min-height: 90px; align-items: center; }
+.kitchen-hero-layout h2 { margin: 5px 0 9px; font-size: clamp(23px, 7vw, 36px); }
+.kitchen-hero-art { display: grid; width: 100%; align-self: stretch; place-items: center; min-width: 0; }
+.kitchen-hero-art :is(.dish-art, .kitchen-still-life) { display: block; width: 100%; height: auto; }
+.home-section-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-section-title h2 { margin: 0; }
+.old-dishes-list { margin-top: 6px; padding-inline: 13px; border-radius: 17px; background: #fffaf4; }
+.old-dishes-list .row:last-child { border-bottom: 0; }
+.home-extras { display: grid; gap: 12px; margin-block: 20px 4px; }
+#app[data-view='home'] .home-extras > .festival-cover { min-height: 114px; }
+#app[data-view='home'] .home-extras > .kitchen-extra { display: flex; align-items: center; gap: 13px; min-height: 62px; width: 100%; text-align: left; padding: 10px 12px; background: #f2e7db; border: 0; border-radius: 15px; box-shadow: none; }
+.kitchen-extra small { display: block; color: var(--kitchen-muted); margin-top: 3px; }
+.home-extra-symbol { font-size: 1.2rem; }
+
+/* Floating tabs and kitchen drawer */
+#nav:not([hidden]) {
+  position: fixed;
+  inset: auto auto calc(10px + env(safe-area-inset-bottom)) 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: min(calc(100% - 24px), 510px);
+  padding: 5px;
+  min-height: 60px;
+  border: 1px solid #fff9f1;
+  background: #fffaf3f2;
+  border-radius: 999px;
+  box-shadow: 0 8px 26px #47312220, inset 0 0 0 1px #e6d9cd80;
+  backdrop-filter: blur(15px) saturate(135%);
+  -webkit-backdrop-filter: blur(15px) saturate(135%);
+  z-index: 20;
+}
+#nav::before { display: none; }
+#nav button {
+  min-width: 0; width: auto; min-height: 50px; border: 0; border-radius: 999px;
+  padding: 4px 2px; gap: 2px; background: transparent; color: #4a3b31;
+  font-size: clamp(9px, 2.85vw, 12px); letter-spacing: -.025em; box-shadow: none;
+}
+#nav button svg { width: 21px; height: 21px; }
+#nav .active { background: #f0d9ca; color: #863b28; font-weight: 750; }
+#nav button:focus-visible { outline: 2px solid #943f2b; outline-offset: -2px; }
+#app { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
+#update-bar, #toast { bottom: calc(84px + env(safe-area-inset-bottom)); }
+.kitchen-topline { display: flex; justify-content: space-between; align-items: center; margin-bottom: 13px; }
+#app[data-view='home'] > .kitchen-display-title { margin: 0 0 14px; }
+#app[data-view='home'] > .kitchen-display-title h1 { font-size: clamp(34px, 10.1vw, 49px); line-height: 1.02; letter-spacing: -.055em; }
+#app[data-view='home'] .kitchen-hero { padding: clamp(14px, 4vw, 21px); background: #f2e3d1; }
+#app[data-view='home'] .old-dishes { margin-top: 21px; }
+dialog.kitchen-drawer, dialog.kitchen-drawer.keyboard {
+  position: fixed; inset: 0 auto 0 0; margin: 0; padding: 0;
+  width: min(85vw, 365px); height: 100%; max-height: 100%;
+  border-radius: 0 25px 25px 0; background: #faf4ed;
+  color: #32271e; box-shadow: 15px 0 42px #39251929;
+  transform: none;
+}
+dialog.kitchen-drawer[open] { animation: kitchen-drawer-in 220ms ease-out both; }
+dialog.kitchen-drawer.closing { animation: kitchen-drawer-out 135ms ease-in both; }
+dialog.kitchen-drawer::backdrop { background: #39251945; }
+.kitchen-drawer .sheet { padding: calc(18px + env(safe-area-inset-top)) 15px 20px; }
+.kitchen-drawer .sheet header h2 { font-size: clamp(26px, 8vw, 36px); letter-spacing: -.045em; }
+.drawer-caption { color: #705b4d; margin: 16px 3px 9px; font-size: .82rem; font-weight: 650; }
+.drawer-list { background: #fffaf5; border-radius: 17px; padding: 3px 10px; }
+.drawer-list .drawer-row { width: 100%; text-align: left; min-height: 58px; gap: 11px; margin: 0; padding: 7px 3px; border: 0; box-shadow: none; background: none; border-bottom: 1px solid #eee1d5; border-radius: 0; font-weight: 600; }
+.drawer-list .drawer-row:last-child { border-bottom: 0; }
+.drawer-icon { display: grid; place-items: center; width: 35px; height: 35px; border-radius: 10px; flex: none; color: #60432f; background: #f4e3cc; }
+.drawer-icon.event { color: #803e34; background: #f2ddd6; }
+.drawer-icon.backup { color: #455843; background: #e2ebdb; }
+.drawer-icon.settings { color: #5b4970; background: #ede3ef; }
+.drawer-icon svg { width: 20px; height: 20px; }
+.drawer-chevron { color: #705b4d; font-size: 19px; }
+@keyframes kitchen-drawer-in { from { transform: translateX(-102%); } to { transform: translateX(0); } }
+@keyframes kitchen-drawer-out { from { transform: translateX(0); } to { transform: translateX(-102%); } }
+@media (prefers-reduced-motion: reduce) {
+  dialog.kitchen-drawer[open],dialog.kitchen-drawer.closing { animation: none; }
+}
