@@ -261,7 +261,7 @@ function cartChoice(x) {
 }
 function openCartItem(key) {
   const x = buys().find(i => i.k === key);
-  if (!x || T) return;
+  if (!x) return;
   const state = cartStatus(x);
   sheet(G(x.i).name, `<p>${E(fmt(x.q))} ${E(x.u)} · ${{ needed: 'Нужно купить', home: 'Есть дома', bought: 'Куплено' }[state]}</p>
     ${B('Купил', 'cartBought', state === 'bought' ? 'soft action' : 'primary action', key)}
@@ -337,54 +337,32 @@ function oldDishes() {
 const pluralRu = new Intl.PluralRules('ru');
 const daysLabel = n => !n ? 'Заморожено сегодня' : `${n} ${{one:'день', few:'дня', many:'дней', other:'дня'}[pluralRu.select(n)]} в морозилке`;
 function freezer() {
-  const list = Object.entries(S.stock).sort(([,a],[,b]) =>
+  const list=Object.entries(S.stock).sort(([,a],[,b]) =>
     (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
-  if (!T) return H('Морозилка', '', kitchenMenuButton()) +
-    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length ? portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)) : 'Место для первой партии'}</h2></div>${petOk(prefs.pet) ? studioPet(prefs.pet,list.length?'tag':'point',currentPetSkin()) : dishArt('freezer','Контейнер',9)}</div>` +
-    (list.length ? `<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x]) => {
-      const first = oldestKnown(x);
-      return `<article class="freezer-card">${B(`${dishArt(id, x.name, x.art)}<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`, 'stock', 'row pile', id)}${B('Достать 1 порцию', 'stockQuickTake', 'soft action', id)}</article>`;
-    }).join('')}</section>` : '<p class="empty-note">Добавь блюдо, дату и число порций. Можно и без рецепта.</p>') + act('+ Добавить заготовку', 'stockAdd') +
-    (!list.length ? studioTile('Как охладить и разложить','Шпаргалка · FoodSafety.gov','blue','studioGuide','chill') : '');
-  let out =
-    H('Морозилка', '', T ? settingsButton() : kitchenMenuButton()) +
-    (!T && fresh && reaction && prefs.talk !== false && petOk(prefs.pet)
-      ? `<aside class="freezer-reaction" role="status">${speech(reaction)}</aside>`
-      : '');
-  let shelves = '';
-  for (let j = 0; j < Math.max(4, list.length); j += 2) {
-    shelves +=
-      `<div class="shelf${j >= list.length ? ' shelf-empty' : ''}">` +
-      list
-        .slice(j, j + 2)
-        .map(([id, s]) =>
-          B(
-            `<span class="pack" aria-hidden="true">${dishArt(id, s.name, R(id)?.art ?? s.art)}</span><span class="tag">${s.n} шт.</span><strong>${E(s.name)}</strong><small>${stockBatches(
-              s
-            )
-              .map((b) => `${dateLabel(b.date)} · ${b.n} шт.`)
-              .join('<br>')}</small>`,
-            'stock',
-            'pile ' + (fresh === id ? 'fresh' : ''),
-            id,
-            `aria-label="${E(s.name)}, ${s.n} шт. — достать"`
-          )
-        )
-        .join('') +
-      '</div>';
-  }
-  fresh = '';
-  return (
-    out +
-    `<section class="freezer" aria-label="Полки морозилки">${shelves}${list.length ? '' : '<p class="freezer-note">Здесь будут твои заготовки</p>'}</section>` +
-    act('+ Добавить заготовку', 'stockAdd')
-  );
+  const k = T?.pet || prefs.pet;
+  return H('Морозилка','',T?settingsButton():kitchenMenuButton())+
+    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length?portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)):'Пока пусто'}</h2></div>${petOk(k)?studioPet(k,list.length?'tag':'point',currentPetSkin()):dishArt('freezer','Контейнер',9)}</div>`+
+    (list.length?`<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x])=>{
+      const first=oldestKnown(x);
+      return `<article class="freezer-card">${B(`<span class="freezer-food-icon">${dishArt(id,x.name,x.art)}</span><span class="grow"><strong>${E(x.name)}</strong><small>${portionsLabel(x.n)} · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`,'stock','row freezer-stock-row',id)}${T?'':B('Достать 1 порцию','stockQuickTake','soft action',id)}</article>`;
+    }).join('')}</section>`:'<p class="empty-note">Добавь блюдо, дату и число порций. Можно и без рецепта.</p>')+
+    act('+ Добавить заготовку','stockAdd')+(!T&&!list.length?`<div class="freezer-guide-tile">${studioTile('Как охладить и разложить','Шпаргалка','blue','studioGuide','chill')}</div>`:'');
 }
 function cookProgress(done, total) {
   return `<div class="cook-progress"><progress value="${done}" max="${total}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`;
 }
 const homeIcon =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 10v10h12V10m-8 10v-6h4v6"/></svg>';
+function recipeEditorView() {
+  const ingredients = draft.lines.map(([i,q,u],j)=>`<div class="editor-ingredient"><span class="editor-ingredient-name">${icon((G(i)?.c ?? 7)+3)}<strong>${E(G(i)?.name)}</strong></span><input type="number" min="0.001" max="999999" step="any" required aria-label="Количество: ${E(G(i)?.name)}" data-q="${j}" value="${E(q)}"><select data-u="${j}" aria-label="Единица">${units.map(x=>`<option ${x===u?'selected':''}>${E(x)}</option>`).join('')}</select>${B('×','delIng','quiet',j,'aria-label="Удалить ингредиент"')}</div>`).join('');
+  const steps = draft.steps.map((step,j)=>`<div class="editor-step"><span aria-hidden="true">${j+1}</span><textarea rows="2" data-step="${j}" aria-label="Шаг ${j+1}" placeholder="Опиши действие" maxlength="240" required>${E(step)}</textarea>${draft.steps.length>1 ? B('×','delStep','quiet',j,'aria-label="Удалить шаг"') : ''}</div>`).join('');
+  return H(draft.id?'Редактирование':'Новый рецепт','leaveEdit')+
+    `<form id="editor" class="studio-editor">
+    <section class="editor-block editor-about"><h2>О блюде</h2><label class="field">Название<input id="ename" maxlength="80" required placeholder="Например, овощное рагу" value="${E(draft.name)}"></label><label class="field">Количество порций<input id="en" type="number" min="1" max="9999" required value="${E(draft.n)}"></label>${artControl()}</section>
+    <section class="editor-block"><h2>Ингредиенты</h2>${ingredients || '<p>Из них соберётся список покупок.</p>'}${B('+ Добавить ингредиент','catalog','soft action')}</section>
+    <section class="editor-block"><h2>Шаги приготовления</h2>${steps}${B('+ Добавить шаг','addStep','soft action')}</section>
+    <div class="editor-footer"><p class="warn" id="err" role="alert" hidden></p><button class="primary action">Сохранить рецепт</button></div></form>`;
+}
 function render() {
   let r = R(I),
     out = '';
@@ -398,11 +376,11 @@ function render() {
   ]
     .map(([v, t], j) =>
       B(
-        (j ? icon(j - 1) : homeIcon) + t,
+        `<span class="nav-glyph">${j ? icon(j - 1) : homeIcon}${v==='plan' && P().length ? `<span class="menu-count" aria-hidden="true">${P().length>99?'99+':P().length}</span>` : ''}</span>`+t,
         v,
         V === v ? 'active' : '',
         '',
-        V === v ? 'aria-current="page"' : ''
+        (V === v ? 'aria-current="page" ' : '') + (v==='plan' && P().length ? `aria-label="Меню: блюд ${P().length}"` : '')
       )
     )
     .join('');
@@ -427,14 +405,11 @@ function render() {
       (!T && ownStudio(studioRecipes,r.studioId) ? studioSource(studioRecipes[r.studioId]) : '') +
       (T ? act('Начать готовку', 'solo') + act('Добавить в меню', 'toPlan', 'soft') :
         act('Добавить в меню', 'toPlan') + act('Начать готовку', 'solo','soft'));
-  if (V === 'edit' && draft)
-    out =
-      H(draft.id ? 'Редактирование' : 'Новый рецепт', 'leaveEdit') +
-      `<form id="editor"><label class="field">Название<input id="ename" maxlength="80" required value="${E(draft.name)}"></label><label class="field">Количество порций<input id="en" type="number" min="1" max="9999" required value="${E(draft.n)}"></label>${artControl()}<h2>Ингредиенты</h2>${draft.lines.map(([i, q, u], j) => `<div class="row tight"><span class="grow edit-ingredient">${icon((G(i)?.c ?? 7) + 3)}<span>${E(G(i)?.name)}</span></span><input class="ed" type="number" min="0.001" max="999999" step="any" required aria-label="Количество" data-q="${j}" value="${E(q)}"><select class="unit" data-u="${j}" aria-label="Единица">${units.map((x) => `<option ${x === u ? 'selected' : ''}>${x}</option>`).join('')}</select>${B('✕', 'delIng', 'warn', j, 'aria-label="Удалить ингредиент"')}</div>`).join('')}${B('+ Добавить ингредиент', 'catalog')}<h2>Шаги</h2>${draft.steps.map((s, j) => `<div class="line"><input class="grow" data-step="${j}" aria-label="Шаг ${j + 1}" placeholder="Шаг ${j + 1}" maxlength="240" required value="${E(s)}">${B('✕', 'delStep', 'warn', j, 'aria-label="Удалить шаг"')}</div>`).join('')}${B('+ Шаг', 'addStep')}<button class="primary action">Сохранить рецепт</button><p class="warn" id="err" hidden></p></form>`;
+  if (V === 'edit' && draft) out = recipeEditorView();
   if (V === 'plan')
     out =
       H('Меню', '', T ? settingsButton() : kitchenMenuButton()) +
-      (!T ? `<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' блюда · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Выбери, что приготовить'}</h2></div>${dishArt('menu','План',3)}</div>${!P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}` : '') +
+      (`<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' блюда · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Собери меню'}</h2></div>${dishArt('menu','План',3)}</div>${!T && !P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}`) +
       P()
         .map(
           ([id, n]) =>
@@ -448,23 +423,10 @@ function render() {
           act('Очистить меню', 'clearAsk', 'warn')
         : '');
   if (V === 'cart') {
-    const rows = buys();
-    if (!T) {
-      const needed = rows.filter(x => cartStatus(x) === 'needed');
-      const done = rows.filter(x => cartStatus(x) !== 'needed');
-      out = H('Список покупок', 'plan', B('⋯', 'cartMenu', 'quiet', '', 'aria-label="Настройки списка покупок"')) +
-        `<div class="studio-intro studio-mint"><div><small>СПИСОК ПОКУПОК</small><h2>${needed.length ? 'Осталось позиций: ' + needed.length : 'Все позиции отмечены'}</h2></div></div><h2>Нужно купить · ${needed.length}</h2>${studioShoppingGroups(needed) || '<p class="empty-note">Покупок не осталось.</p>'}
-        ${done.length ? `<h2>Уже есть · ${done.length}</h2>${done.map(cartChoice).join('')}` : ''}`;
-    } else {
-    let items = rows,
-      done = items.filter((x) => S.checks[x.k]).length;
-    out =
-      H('Список покупок', 'plan', B('⋯', 'cartMenu', 'quiet', '', 'aria-label="Меню корзины"')) +
-      `<div class="sub">Куплено ${done} из ${items.length}</div>` +
-      items
-        .map((x) => check(G(x.i).name, `${fmt(x.q)} ${x.u}`, 'buy', x.k, S.checks[x.k]))
-        .join('');
-    }
+    const rows = buys(), needed=rows.filter(x=>cartStatus(x)==='needed'), done=rows.filter(x=>cartStatus(x)!=='needed');
+    out = H('Список покупок','plan',B('⋯','cartMenu','quiet','','aria-label="Настройки списка покупок"'))+
+      `<div class="studio-intro studio-mint"><div><small>СПИСОК ПОКУПОК</small><h2>${needed.length?'Осталось позиций: '+needed.length:'Всё отмечено'}</h2></div></div><h2>Нужно купить</h2>${studioShoppingGroups(needed) || '<p class="empty-note">Покупок не осталось.</p>'}
+      ${done.length?`<h2>Уже есть · ${done.length}</h2>${done.map(cartChoice).join('')}`:''}`;
   }
   if (V === 'cookList')
     out =
@@ -487,8 +449,7 @@ function render() {
       batchNote(r, true) +
       cookProgress(x?.marks.length || 0, r.steps.length) +
       `<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r, n)}</details>` +
-      (T ? r.steps.map((s, j) => check(s, '', 'step', j, x?.marks.includes(j))).join('') :
-        studioCurrentStep(r,x) + `<details class="studio-all-steps"><summary>Все шаги</summary>${r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')}</details>`) +
+      studioCurrentStep(r,x) + `<details class="studio-all-steps"><summary>Все шаги</summary>${r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')}</details>` +
       act('Завершить готовку', 'finish', !T && (x?.marks.length || 0) < r.steps.length ? 'soft' : 'primary');
   }
   if (V === 'home') out = home();
@@ -500,7 +461,8 @@ function render() {
   A.dataset.view = V;
   document.body.classList.toggle('season-page', V === 'season' && !T);
   A.innerHTML = out || H('Рецепты', 'recipes');
-  document.body.classList.toggle('studio-mode', !T);
+  document.body.classList.add('studio-mode');
+  setupTreeMotion();
   renderGuide();
 }
 const field = (name, label, min, max, val = '') =>
@@ -702,7 +664,7 @@ function finishMark(frozen = false) {
       a.planCounted = true;
       earned.push(newMedal('plan', ++a.plan));
     }
-    const holidayWon = seasonFinish(id);
+    const holidayWon = false;
     noteAwards(
       earned,
       holidayWon
@@ -867,6 +829,7 @@ function adjust(id, n) {
   if (!Number.isFinite(n)) return;
   const old = S.plan[id];
   S.plan[id] = Math.max(1, Math.min(9999, Math.round(n)));
+  if (!old) treeEarn('menu');
   prune();
   if (T?.stage === 1 && id === T.id && old && old !== S.plan[id]) T.stage = 2;
   save();
@@ -1025,7 +988,7 @@ document.addEventListener('click', (e) => {
     case 'cartNeeded':
     case 'cartUsual': {
       const x = buys().find(item => item.k === id);
-      if (!x || T) break;
+      if (!x) break;
       const local = S.cartHome ??= {};
       const usual = S.usualHome ??= {};
       if (a === 'cartUsual') {
@@ -1034,6 +997,7 @@ document.addEventListener('click', (e) => {
         delete local[id];
       } else if (a === 'cartBought') {
         S.checks[id] = true;
+        if (T?.stage === 2) T.stage = 3;
         delete local[id];
       } else {
         delete S.checks[id];
@@ -1125,7 +1089,9 @@ document.addEventListener('click', (e) => {
       if (!T && R(id)) sheet('Заметка к рецепту', `<form id="batchNoteEdit" data-id="${E(id)}">${noteField(R(id).lastNote)}${submit('Сохранить заметку')}</form>`);
       break;
     case 'finishWithout': {
-      saveBatchNote(R(I), $('stockFinish')?.elements.lastNote?.value);
+      const note = $('stockFinish')?.elements.lastNote?.value;
+      saveBatchNote(R(I), note);
+      if (note?.trim()) treeEarn('note');
       let { id, planned } = finishMark();
       save();
       D.close();
@@ -1135,9 +1101,10 @@ document.addEventListener('click', (e) => {
     case 'stockQuickTake': {
       const old = S.stock[id];
       if (!old || T) break;
+      const earned = treeEarn('take');
       takeStock(id, 1);
       render();
-      toast('Достали 1 порцию', () => { S.stock[id] = old; save(); render(); });
+      toast('Достали 1 порцию', () => { S.stock[id] = old; undoTreeTake(earned); save(); render(); });
       break;
     }
     case 'homeOldStock':
@@ -1169,6 +1136,23 @@ document.addEventListener('click', (e) => {
       break;
     case 'studioGuide':
       if (!T) studioGuideSheet(id);
+      break;
+    case 'hallMedal':
+      hallDetail(id);
+      break;
+    case 'medalsResetStart':
+      if (!T) sheet('Сбросить прогресс медалей?',`<p>Исчезнут медали и счётчики достижений. Рецепты, меню, морозилка, профиль, питомец, наряды и сезонное событие останутся.</p>${act('Продолжить','medalsResetConfirm','soft')}${act('Отмена','close','quiet')}`);
+      break;
+    case 'medalsResetConfirm':
+      if (!T && D.open) sheet('Подтвердить сброс',`<p>Медали сбросятся до нуля. Это нельзя отменить из этого меню.</p>${act('Сбросить медали','medalsResetApply','warn')}${act('Отмена','close','quiet')}`,'medals-reset-confirm');
+      break;
+    case 'medalsResetApply':
+      if (!T && D.open && D.classList.contains('medals-reset-confirm')) {
+        const previous = S.awards;
+        S.awards={recipes:[],plan:0,cooking:0,freezer:0,planCounted:P().length>0&&P().every(([id])=>S.cooks['plan:'+id]?.done)};
+        if (!writeLocal(K,S)) S.awards=previous;
+        else { D.close();render();toast('Прогресс медалей сброшен'); }
+      }
       break;
     case 'kitchenDrawer':
       if (!T) openKitchenDrawer();
@@ -1423,6 +1407,7 @@ document.addEventListener('submit', (e) => {
     } else {
       S.recipes.push(r);
       if (!T) {
+        treeEarn('recipe');
         const a = awardState();
         if (!a.recipes.includes(r.id)) {
           a.recipes.push(r.id);
@@ -1503,7 +1488,9 @@ document.addEventListener('submit', (e) => {
       T.stage = 4;
     }
     if (finishing) {
-      saveBatchNote(r, d.get('lastNote'));
+      const note = d.get('lastNote');
+      saveBatchNote(r, note);
+      if (typeof note==='string' && note.trim()) treeEarn('note');
       finishMark(true);
     }
     else if (!T) {
@@ -1514,6 +1501,7 @@ document.addEventListener('submit', (e) => {
         'Достань порцию, когда понадобится.'
       );
     }
+    treeEarn('freeze');
     addStock(k, name, n, frozenAt);
     fresh = k;
     D.close();
@@ -1530,6 +1518,7 @@ document.addEventListener('submit', (e) => {
     if (f.id === 'take' && (n < 1 || n > old.n)) return;
     const end = T?.stage === 4 && f.id === 'take' && id === T.id && n === 1;
     if (end) T.stage = 5;
+    const earned = f.id === 'take' && treeEarn('take');
     if (f.id === 'take') takeStock(id, n);
     else setStock(id, old.name, n);
     if (end) T.result = false;
@@ -1551,6 +1540,7 @@ document.addEventListener('submit', (e) => {
     if (f.id === 'take')
       toast(`Достали ${n} шт.`, () => {
         S.stock[id] = old;
+        undoTreeTake(earned);
         save();
         render();
       });
@@ -1596,7 +1586,7 @@ const isInstalled = () =>
   navigator.standalone === true ||
   matchMedia('(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)')
     .matches;
-let updateTourPending = hadPreviousUse && isInstalled() && !readLocal(UPDATE_TOUR_KEY),
+let updateTourPending = false,
   updateTourStep = 0,
   updateTourOrigin = null;
 // New users already learn the new interface in onboarding, including after reinstalling the shortcut.
@@ -1831,7 +1821,7 @@ function settings() {
 
   sheet(
     'Настройки',
-    `<div class="setting-group">${settingRow('Мой питомец', 'petSettings')}${settingRow('Пройти обучение', 'startGuide')}${settingRow('Что нового в версии 6', 'showUpdateTour')}${settingRow('Резервная копия', 'backup')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
+    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Данные</h3><div class="setting-group">${settingRow('Резервная копия','backup')}${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
   );
 }
 function tutorialEnd() {
@@ -2212,11 +2202,11 @@ function renderGuide({ reveal = true } = {}) {
           purchaseExample(),
           'Если один и тот же продукт нужен для нескольких блюд, здесь он будет одной строкой, а количества сложатся.',
           buys().length > 1
-            ? 'Отметь продукт галочкой — купленное переместится вниз списка.'
-            : 'Отметь продукт галочкой, чтобы отметить его как купленный.'
+            ? 'Открой продукт и нажми «Купил» — он переместится вниз.'
+            : 'Открой продукт и нажми «Купил».'
         ];
       msg = hints[lesson];
-      target = a('buy');
+      target = a('cartItem');
       if (msg) next = lesson < 2;
       else msg = 'Список покупок готов. Продолжим готовить.';
     }
@@ -2379,40 +2369,16 @@ function awardGoal(key, n) {
         : ['партию', 'партий'];
   return `${awardGroups[key][2]} ${n === 1 ? (key === 'recipes' ? 'первый рецепт' : key === 'plan' ? 'первое блюдо в меню' : 'первую партию') : n + ' ' + words[1]}`;
 }
-function achievements() {
-  const a = T ? real.awards : awardState();
-  let goals = '',
-    earned = [];
-  for (const [key, [group, symbol, , names]] of Object.entries(awardGroups)) {
-    const total = key === 'recipes' ? a.recipes.length : a[key];
-    const idx = milestones.findIndex((n) => n > total);
-    milestones.forEach((n, j) => {
-      if (n <= total)
-        earned.push({
-          n,
-          html: `<li><span class="medal" aria-hidden="true">${symbol}</span><div><strong>${E(names[j])}</strong><small>${E(group)} · ${n}</small></div></li>`
-        });
-    });
-    if (idx >= 0) {
-      const n = milestones[idx];
-      goals += `<article class="award-goal"><small><span class="medal medal-next" aria-hidden="true">${symbol}</span> ${E(group)}</small><strong>${E(names[idx])}</strong><div>${E(awardGoal(key, n))} <span>${total} из ${n}</span></div><progress max="${n}" value="${total}" aria-label="${E(group + ' — ' + names[idx])}"></progress></article>`;
-    }
-  }
-  const medals = earned.sort((a, b) => b.n - a.n).map((x) => x.html);
-  return (
-    H('Зал кулинарной славы', T ? '' : 'home', settingsButton()) +
-    `<section class="hall-earned"><h2>Твои медали <span>${earned.length} из 24</span></h2>${medals.length ? `<ul class="medal-grid">${medals.slice(0, 4).join('')}</ul>` : '<p>Здесь появятся твои медали. Выбери первую цель ниже.</p>'}${medals.length > 4 ? `<details class="award-collection"><summary>Вся коллекция · ${medals.length}</summary><ul class="medal-grid">${medals.join('')}</ul></details>` : ''}</section><section class="hall-goals"><h2>Ближайшие награды</h2>${goals || '<p>Все медали получены!</p>'}</section>`
-  );
-}
+function achievements() { return hallStudio(); }
 let praiseTimer;
 function noteAwards(titles, congrats, tip) {
   if (T || prefs.talk === false || !petOk(prefs.pet)) return;
   const el = $('pet-status'),
     won = titles.filter(Boolean);
   clearTimeout(praiseTimer);
-  el.innerHTML = speech(
+  el.innerHTML = activePet(won.length ? 'cheer' : 'peek',
     (won.length
-      ? `Медаль${won.length > 1 ? 'и' : ''}: ${won.map((x) => '«' + x + '»').join(', ')}. `
+      ? `${won.length > 1 ? 'Медали' : 'Медаль'}: ${won.map((x) => '«' + x + '»').join(', ')}. `
       : '') +
       congrats +
       ' ' +
@@ -2456,7 +2422,8 @@ function initSeason(data) {
   const ids = (x) => (Array.isArray(x) ? [...new Set(x.filter(idok))].slice(0, 3) : []);
   const done = ids(old.done),
     picks = ids([...done, ...ids(old.picks).filter((id) => data.recipes.some((r) => r.id === id))]);
-  data.holiday = { picks, done, unlocked: done.length === 3 || old.unlocked === true };
+  const marks = [...new Set(Array.isArray(old.marks) ? old.marks.filter(k=>Object.hasOwn(treeActions,k)) : [])].slice(0,3);
+  data.holiday = { picks, done, marks, unlocked: done.length + marks.length >= 3 || old.unlocked === true };
 }
 function seasonFinish(id) {
   if (T || !seasonOpen()) return false;
@@ -2528,21 +2495,7 @@ const lights = () =>
 const firs = () =>
   `<svg class="season-firs" aria-hidden="true" viewBox="0 0 400 110" preserveAspectRatio="xMidYMax slice"><path fill="#28574c" d="M0 73 31 20 59 69 82 39 119 97 156 61 199 105 246 71 283 101 329 35 369 85 400 40V110H0Z"/><path fill="#123a33" d="M0 81 22 50 45 86 72 60 104 106 149 80 196 110 236 90 273 105 311 60 331 90 362 54 389 95 400 79V110H0Z"/></svg>`;
 const seasonStars = () => '<span class="season-stars" aria-hidden="true">✦ <i>·</i> ✧</span>';
-function festivalCard(data = S) {
-  const h = data.holiday,
-    upcoming = seasonPhase() === 'upcoming';
-  const progress = h.unlocked ? 'Праздничный стол готов!' : `Готово блюд: ${h.done.length} из 3`;
-  const date = upcoming
-    ? `Старт: <time datetime="2026-12-20">20 декабря 2026</time>`
-    : `${seasonDates}`;
-  const details = `<small class="festival-description">${upcoming ? 'Мы готовим кое-что особенное к Новому году. Подробности — после старта!' : 'Приготовь три блюда и открой новогодний наряд.'}</small><small class="festival-date">${date}</small>`;
-  if (!upcoming && !seasonOpen()) return '';
-  return B(
-    `${lights()}${firs()}${seasonSnow(14)}<span class="festival-copy"><small class="season-eyebrow">НОВОГОДНЕЕ СОБЫТИЕ</small><strong>Новогодний стол</strong>${details}${seasonClock()}${upcoming ? '' : `<span class="festival-progress">${progress}</span><b>Открыть событие ›</b>`}</span>${festivalArt()}`,
-    'season',
-    'home-cover festival festival-cover' + (upcoming ? ' festival-upcoming' : '')
-  );
-}
+function festivalCard(data=S) { return treeCover(data.holiday); }
 const kitchenProfileIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.3"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></svg>';
 const kitchenPawIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><ellipse cx="5" cy="10" rx="1.7" ry="2.3" transform="rotate(-25 5 10)"/><ellipse cx="9.5" cy="5.6" rx="1.7" ry="2.4"/><ellipse cx="14.5" cy="5.6" rx="1.7" ry="2.4"/><ellipse cx="19" cy="10" rx="1.7" ry="2.3" transform="rotate(25 19 10)"/><path d="M7.3 14.5c2-1.6 2.4-3 4.7-3s2.7 1.4 4.7 3c3.4 2.8 1.7 6.3-1.4 5.3-2.6-.8-4-.8-6.6 0-3.1 1-4.8-2.5-1.4-5.3Z"/></svg>';
 const kitchenArt = '<svg class="kitchen-still-life" aria-hidden="true" viewBox="0 0 156 112"><ellipse cx="84" cy="94" rx="61" ry="11" fill="#b46d49" opacity=".17"/><path d="M78 80c4-26 13-38 30-58M107 24c-9 4-9 13-9 13 13-2 17-11 17-15-3 0-5 0-8 2Zm-18 25c-8-10-19-9-24-9 2 12 13 16 24 9Zm9-3c11-10 23-7 28-5-6 10-17 13-28 5Z" fill="#747851" stroke="#747851" stroke-width="2" stroke-linecap="round"/><rect x="22" y="52" width="79" height="43" rx="13" fill="#d88a64"/><rect x="16" y="47" width="91" height="13" rx="6.5" fill="#a54e36"/><rect x="39" y="68" width="45" height="17" rx="6" fill="#fff1d7"/><path d="M50 76h22" stroke="#a76b4e" stroke-width="2" stroke-linecap="round"/><circle cx="117" cy="76" r="16" fill="#bd6249"/><path d="m115 63 3-7 4 6 6 1-7 4z" fill="#5f6e45"/></svg>';
@@ -2575,16 +2528,17 @@ function kitchenToday() {
   });
   const upcoming = P().filter(([id]) => !S.cooks['plan:' + id]?.done);
   const shopping = buys().filter(x => cartStatus(x) === 'needed').length;
-  let title = S.recipes.length ? 'Что приготовим?' : 'Начни с сырников',
-    label = S.recipes.length ? 'Составить меню' : 'Открыть рецепт',
-    action = S.recipes.length ? 'plan' : 'studioRecipe', id = S.recipes.length ? '' : 'syr';
+  const starter = dailyStarter();
+  let title = starter[2],
+    label = starter[1]==='studioRecipe'?'Открыть рецепт':'Открыть план',
+    action=starter[1], id=starter[0];
   if (active) {
     title = R(active.split(':')[1]).name;
     label = 'Продолжить готовку'; action = 'resumeHome'; id = active;
   } else if (upcoming.length && shopping) {
-    title = 'Список покупок готов'; label = 'Открыть список покупок'; action = 'cart';
+    title = 'Что купить'; label = 'Открыть список покупок'; action = 'cart';
   } else if (upcoming.length) {
-    title = 'Можно начинать готовку'; label = 'Начать готовку'; action = 'cookList';
+    title = 'Пора готовить'; label = 'Начать готовку'; action = 'cookList';
   }
   const featured = active ? R(active.split(':')[1]) : upcoming[0] && R(upcoming[0][0]);
   const list = oldDishes();
@@ -2624,52 +2578,12 @@ function home() {
     const medals = Object.keys(awardGroups).reduce(
       (sum, k) => sum + milestones.filter(n => n <= (k === 'recipes' ? a.recipes.length : a[k])).length, 0
     );
-    return H('Заготовки', '', `<div class="kitchen-header-actions">${profile}${pet}${settingsButton()}</div>`) +
-      `<section class="home-extras" aria-label="События и достижения">${festivalCard(data)}${B(`<span class="home-extra-symbol" aria-hidden="true">🏅</span><span class="grow"><strong>Зал кулинарной славы</strong><small>${medals} из 24 медалей</small></span><span aria-hidden="true">›</span>`,'achievements','row hall-cover kitchen-extra')}</section>`;
+    return `<header class="kitchen-topline kitchen-wordmark-bar">${settingsButton()}<h1 class="kitchen-wordmark">Заготовки</h1><div class="kitchen-header-actions">${profile}${pet}</div></header>` +
+      `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">ПРОБНАЯ КУХНЯ</span><h2>Начнём с рецепта</h2></div><div class="kitchen-hero-art">${studioPet(T.pet,'peek')}</div></div></section><section class="home-extras" aria-label="Зал славы">${B(`<span class="home-extra-symbol" aria-hidden="true">🏅</span><span class="grow"><strong>Зал кулинарной славы</strong><small>${medals} из 24 медалей</small></span><span aria-hidden="true">›</span>`,'achievements','row hall-cover kitchen-extra')}</section>`;
   }
-  return `<div class="kitchen-topline">${kitchenMenuButton()}<div class="kitchen-header-actions">${profile}${pet}</div></div>
-    <header class="kitchen-display-title"><h1>Заготовки</h1></header>` + kitchenToday() + studioHomeTail(homeEvents());
+  return `<header class="kitchen-topline kitchen-wordmark-bar">${kitchenMenuButton()}<h1 class="kitchen-wordmark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM4 4h16v4H4zM10 12h4"/></svg>Заготовки</h1><div class="kitchen-header-actions">${profile}${pet}</div></header>` + kitchenToday() + studioHomeTail(homeEvents());
 }
-function seasonView() {
-  const h = S.holiday;
-  if (!seasonOpen())
-    return (
-      H('Новогодний стол', 'home') +
-      `<p>${seasonPhase() === 'ended' ? 'Событие завершилось.' : 'Событие начнётся 20 декабря.'}</p>`
-    );
-  const list = h.picks
-    .map(
-      (id) =>
-        `<li><strong>${E(R(id)?.name ?? 'Удалённый рецепт')}</strong><span class="dish-state${h.done.includes(id) ? ' dish-done' : ''}">${h.done.includes(id) ? 'Готово ✓' : 'Ещё не готово'}</span>${!h.done.includes(id) && R(id) ? B('К рецепту', 'recipe', 'quiet', id) : ''}</li>`
-    )
-    .join('');
-  const won = h.unlocked;
-  return `<div class="season-layout${won ? ' festival-won' : ''}">${seasonSnow(24)}
- <div class="season-hero">${lights()}${firs()}${B('‹', 'home', 'season-back', '', 'aria-label="На главную"')}
- ${seasonStars()}<div class="season-eyebrow">Зимний сезон · 2026–2027</div><h1>Новогодний стол</h1>
- <div class="season-date">${seasonDates}</div>${seasonClock()}${seasonPhase() === 'test' ? '<small class="season-early">В тестовой сборке можно начать раньше</small>' : ''}
- ${festivalArt()}<div class="season-reward"><span>🎁 ${won ? 'Награда получена' : 'Награда за три блюда'}</span><strong>Новогодний наряд</strong></div></div>
- <section class="season-task"><h2>${won ? 'Праздничный стол готов!' : 'Три блюда к празднику'}</h2>
- <div class="season-progress"><progress max="3" value="${h.done.length}" aria-label="Готовые блюда"></progress><strong>${h.done.length} из 3</strong></div>
- ${won ? '' : '<ol class="season-steps"><li>Выбери три разных рецепта.</li><li>Приготовь блюда и каждый раз нажимай «Завершить готовку».</li></ol>'}
- ${list ? `<ul class="season-list">${list}</ul>` : ''}${won ? act(petOk(prefs.pet) ? 'Примерить наряд' : 'Выбрать питомца', 'tryWinter') : act(h.picks.length ? 'Изменить выбор' : 'Выбрать блюда', 'seasonPick')}</section></div>`;
-}
-function pickSeason() {
-  const h = S.holiday,
-    free = S.recipes.filter((r) => !h.done.includes(r.id)),
-    needed = 3 - h.done.length;
-  if (free.length < needed) {
-    sheet(
-      'Выбрать блюда',
-      `<p>Нужно ещё ${needed - free.length} рецептов, чтобы набрать три блюда.</p>${act('Открыть рецепты', 'seasonRecipes')}`
-    );
-    return;
-  }
-  sheet(
-    'Выбрать блюда',
-    `<form id="seasonPickForm"><p>Выбери ${needed} из списка. Уже готовые блюда останутся в задании.</p><div class="season-options">${free.map((r) => `<label class="row"><input type="checkbox" name="recipes" value="${E(r.id)}" ${h.picks.includes(r.id) ? 'checked' : ''}> ${E(r.name)}</label>`).join('')}</div>${submit('Сохранить выбор')}</form>`
-  );
-}
+function seasonView() { return treeScreen(); }
 function petSettings() {
   if (!petOk(prefs.pet)) {
     choose(true);
@@ -2686,10 +2600,7 @@ function petSettings() {
 function onExtra(a, id, b, e) {
   switch (a) {
     case 'season':
-      if (!T) {
-        if (seasonOpen()) go('season');
-        else if (seasonPhase() === 'upcoming') toast('Событие станет доступно 20 декабря.');
-      }
+      if (!T) go('season');
       return true;
     case 'seasonPick':
       if (!T && seasonOpen() && !S.holiday.unlocked) pickSeason();
@@ -3106,16 +3017,18 @@ if (updateBar && $('update-now') && $('update-later')) {
 }
 
 // Update the calendar label without interrupting a selection or restarting animations.
-let lastSeasonPhase = seasonPhase();
+let lastSeasonPhase = seasonPhase(), lastStudioDate = localDate();
 function refreshSeason() {
   if (updateTourOrigin) return;
   const phase = seasonPhase();
-  if (phase !== lastSeasonPhase) {
+  const date = localDate();
+  if (phase !== lastSeasonPhase || date !== lastStudioDate) {
     if (!T && ['home', 'season'].includes(V)) {
       if (D.open) return;
       render();
     }
     lastSeasonPhase = phase;
+    lastStudioDate = date;
   }
   for (const label of A.querySelectorAll('[data-season-clock]')) label.textContent = seasonTime();
 }

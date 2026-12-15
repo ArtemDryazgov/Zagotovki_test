@@ -1,7 +1,7 @@
 'use strict';
 // Версия кэша. Должна совпадать с версией в version.js: браузер замечает
 // обновление service worker только по изменению этого файла.
-const VERSION = '7.0.0';
+const VERSION = '7.1.0';
 const prefix = 'zagotovki:' + self.registration.scope + ':';
 const current = prefix + VERSION;
 const files = [
@@ -11,6 +11,7 @@ const files = [
   './base.css',
   './style.css',
   './studio.js',
+  './polish.js',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',

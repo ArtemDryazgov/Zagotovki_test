@@ -3084,3 +3084,86 @@ dialog.kitchen-drawer::backdrop { background: #39251945; }
 @media(max-width:350px){.studio-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .studio-mode #nav button.active { background: #e0d1ff !important; color: #24193c; }
 .studio-arrow svg { width: 17px; height: 17px; vertical-align: middle; }
+
+/* 7.1: compact typography, editor, stable plan sheet, award collection and seasonal art. */
+#app[data-view='home'] .kitchen-wordmark-bar { display:grid; grid-template-columns: minmax(44px,1fr) auto minmax(92px,1fr); align-items:center; gap:5px; margin:0 0 15px; }
+#app[data-view='home'] .kitchen-wordmark { display:flex;align-items:center;justify-content:center;gap:6px; min-width:0; margin:0;font-size:clamp(21px,6.15vw,30px);letter-spacing:-.055em;font-weight:900;white-space:nowrap; }
+.kitchen-wordmark svg { width:20px;height:20px; color:#7042a7; }
+.kitchen-wordmark-bar>button{justify-self:start;}
+.kitchen-wordmark-bar .kitchen-header-actions{justify-self:end;}
+.studio-tile strong,.studio-intro h2,.studio-mode .kitchen-hero h2,.tree-copy strong {text-wrap:balance;overflow-wrap:anywhere;hyphens:none;}
+.studio-mode .kitchen-hero-layout{grid-template-columns:minmax(0,1fr) clamp(70px,24vw,128px);}
+.studio-mode .studio-intro .studio-pet,.studio-mode .studio-intro .dish-art{width:clamp(54px,18vw,75px);}
+@media(max-width:350px){.kitchen-wordmark svg{display:none;}}
+#nav .nav-glyph{display:inline-grid;place-items:center;position:relative;}
+#nav .menu-count{position:absolute;top:-5px;right:-11px;min-width:16px;height:16px;display:grid;place-items:center;border-radius:20px;padding:0 3px;background:#d94165;color:#fff;font-size:10px;font-weight:800;line-height:1;border:1px solid #fff;}
+.freezer-stock-row{gap:10px;display:grid;grid-template-columns:52px minmax(0,1fr);width:100%;text-align:left;background:transparent;border:0;box-shadow:none;padding:7px 0;}
+.freezer-food-icon{display:grid;place-items:center;width:52px;height:52px;overflow:hidden;border-radius:11px;}
+.freezer-food-icon .dish-art{margin:0;width:100%;height:auto;}
+.freezer-stock-row .grow {min-width:0;overflow-wrap:anywhere;}
+.freezer-guide-tile{margin-top:14px;}
+#pet-status{bottom:calc(94px + env(safe-area-inset-bottom));}
+#pet-status .studio-companion{margin:0;background:#f2eafb;padding:8px 11px;}
+#pet-status .studio-companion svg{width:58px;flex-shrink:0;}
+.studio-editor{display:grid;gap:13px;}
+.editor-block{padding:14px;background:#fff;border:1px solid #e8e2ef;border-radius:19px;}
+.editor-block h2{margin:0 0 10px;}
+.editor-block p{margin:0 0 10px;color:#625972;font-size:.91rem;}
+.editor-about{background:#f2ebff;border-color:#e4d7f6;}
+.editor-ingredient{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) 44px;gap:6px;align-items:center;margin-bottom:10px;padding-block:9px;border-bottom:1px solid #ede7f3;}
+.editor-ingredient-name{grid-column:1/-1;display:flex;align-items:center;gap:7px;overflow-wrap:anywhere;}
+.editor-ingredient input,.editor-ingredient select{width:100%;min-width:0;}
+.editor-ingredient button,.editor-step button {width:44px;min-height:44px;padding:0;}
+.editor-step{display:grid;grid-template-columns:29px minmax(0,1fr) auto;align-items:start;gap:8px;margin-bottom:9px;}
+.editor-step>span{display:grid;place-items:center;height:29px;border-radius:9px;background:#e8defc;font-weight:800;}
+.editor-step textarea{grid-column:2;min-height:56px;width:100%;padding:8px;border:1px solid #d5c9e6;border-radius:11px;font:inherit;color:inherit;resize:vertical;}
+.editor-footer{padding:0 0 env(safe-area-inset-bottom);}
+.editor-footer .action{margin:0;}
+dialog.studio-plan-sheet,dialog.studio-plan-sheet.keyboard{height:min(78dvh,670px);max-height:min(78dvh,670px);}
+dialog.studio-plan-sheet.keyboard { height:min(78dvh,var(--visible,670px)); }
+.studio-plan-sheet .sheet{height:100%;display:flex;flex-direction:column;overflow:auto;box-sizing:border-box;}
+.studio-plan-sheet #studioPlanForm{display:flex;flex-direction:column;flex:1;min-height:0;}
+.studio-plan-list{flex:1;min-height:42px;overflow:auto;}
+.studio-plan-list>summary{position:sticky;top:0;background:#fbfafc;z-index:1;padding:8px 0;font-weight:750;}
+.studio-plan-submit{flex:none;padding-top:10px;background:#fbfafc;}
+.studio-plan-submit .action{margin:0;}
+.studio-guide-steps{padding-left:24px;margin-block:8px 16px;display:grid;gap:12px;line-height:1.45;}
+.studio-freeze-tip{padding:11px 12px;border-radius:13px;background:#dceeff;}
+.studio-freeze-tip p{margin:.35em 0;}
+.studio-hall-intro h2{font-size:clamp(32px,9vw,54px);}
+.studio-hall-next{padding:15px;background:#fff4d8;border-radius:18px;margin:12px 0;}
+.studio-hall-next small{color:#59451b;font-weight:750;}
+.studio-hall-next h2{margin:5px 0;}
+.studio-hall-next progress,.studio-hall-group progress{width:100%;}
+.studio-medals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}
+.studio-medal{display:grid;gap:4px;justify-items:center;text-align:center;align-content:start;border:0;box-shadow:none;border-radius:15px;padding:10px 5px;color:#292036;line-height:1.2;font-size:.78rem;overflow-wrap:anywhere;}
+.studio-medal.is-locked{background:#f0edf3;color:#4e465d;}
+.hall-symbol{position:relative;width:49px;height:49px;display:grid;place-items:center;border-radius:16px 16px 22px 22px;background:#f8cc6f;color:#5a3f19;box-shadow:inset 0 0 0 2px #fff3ca;}
+.hall-symbol svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2;}
+.hall-symbol b{position:absolute;right:-5px;bottom:-4px;min-width:16px;height:16px;padding:0 3px;background:#34213e;color:#fff;border-radius:9px;font-size:9px;display:grid;place-items:center;}
+.studio-medal.is-locked .hall-symbol{background:#d9d4df;color:#61576d;box-shadow:inset 0 0 0 2px #f7f4f9;}
+.studio-medal small{font-size:.7rem;}
+.studio-mode.season-page{background:#fbfafc;color:#171525;}
+.tree-cover{--drift:0px;position:relative;display:grid;isolation:isolate;text-align:left;width:100%;min-height:155px;align-items:center;overflow:hidden;padding:28px 15px 16px;border:0;border-radius:19px;background:radial-gradient(ellipse at 82% 45%,#f69eb0,#dd7193 49%,#b33765);color:#27142b;box-shadow:none;}
+.tree-cover .tree-copy{display:grid;align-content:center;gap:7px;max-width:53%;z-index:2;}
+.tree-copy strong{font-size:clamp(21px,6.6vw,34px);line-height:1;letter-spacing:-.045em;}
+.tree-copy small{color:#351333;font-weight:750;font-size:.82rem;}
+.tree-art{position:absolute;width:52%;height:100%;right:3px;bottom:0;pointer-events:none;z-index:1;}
+.tree-art .tree-spruce{width:auto;height:90%;position:absolute;right:0;bottom:2px;}
+.tree-art .studio-pet{position:absolute;width:64%;height:auto;max-height:72%;left:0;bottom:4px;filter:drop-shadow(0 5px 5px #5d1f373d);}
+.tree-wire,.tree-snow{position:absolute;inset:0;pointer-events:none;}
+.tree-wire{z-index:3;top:1px;height:27px;}
+.tree-wire svg{display:block;width:100%;height:25px;}
+.tree-wire i{position:absolute;left:var(--pos);top:var(--drop);width:7px;height:8px;border-radius:50%;background:var(--bulb);box-shadow:0 0 8px var(--bulb);opacity:.86;}
+.tree-motion .tree-wire i{animation:treeLight 3s var(--delay) ease-in-out infinite alternate;}
+.tree-snow{z-index:1;transform:translateX(var(--drift));transition:transform .65s ease-out;}
+.tree-snow i{position:absolute;left:var(--snow-x);top:var(--snow-y);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#fffaf0;opacity:.46;}
+.tree-motion .tree-snow i{animation:treeFall var(--snow-speed) var(--snow-delay) linear infinite;}
+@keyframes treeLight{from{opacity:.55;box-shadow:0 0 3px var(--bulb);}to{opacity:1;box-shadow:0 0 12px var(--bulb);}}
+@keyframes treeFall{from{transform:translate(0,-95px);}to{transform:translate(10px,108px);}}
+@media(prefers-reduced-motion:reduce){.tree-snow{transition:none}.tree-motion .tree-wire i,.tree-motion .tree-snow i{animation:none;}}
+.tree-screen{min-height:184px;}
+.tree-quests{margin-top:16px;}
+.tree-quests ul{list-style:none;padding:0;display:grid;gap:8px;}
+.tree-quests li{display:grid;grid-template-columns:26px 1fr auto;gap:7px;align-items:center;padding:10px;background:#fff0f4;border-radius:12px;}
+.tree-quests li small,.tree-legacy{color:#68455c;}

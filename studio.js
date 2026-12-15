@@ -33,6 +33,41 @@ const studioGuides = {
   heat: {name:'Достать и разогреть', desc:'Как размораживать не на столе.', hue:'lilac', url:'https://ask.fsis.usda.gov/article/How-do-you-thaw-food-safely', extra:'https://ask.fsis.usda.gov/article/How-do-I-reheat-leftovers-safely', author:'USDA FSIS', text:'Размораживайте в холодильнике, не на столешнице. Можно использовать холодную воду или микроволновку по рекомендациям USDA и готовить сразу после такого размораживания. При разогреве готовых остатков проверьте термометром, что в нескольких местах достигнуто не меньше 74 °C.'}
 };
 const studioArrow = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h13m-5-5 5 5-5 5"/></svg>';
+const hiddenStudioRecipes = new Set(['syr','pancakes']);
+Object.assign(studioRecipes,{
+  eggwrap:{name:'Буррито с яйцом и ветчиной',n:8,yield:'8 буррито',art:3,hue:'peach',author:'Beth Moncel, Budget Bytes',url:BB+'freezer-breakfast-burritos/',
+    ins:[['Сыр чеддер',227,'г'],['Лук репчатый',1,'шт.'],['Перец сладкий',1,'шт.'],['Масло сливочное',2,'ст. л.'],['Соль',1,'щеп.'],['Перец чёрный',1,'щеп.'],['Готовая ветчина',454,'г'],['Яйца',12,'шт.'],['Большие пшеничные тортильи',8,'шт.']],
+    steps:['Нарежь лук, перец и ветчину, натри сыр. Обжарь лук и перец на части масла, затем прогрей с ними ветчину.','На оставшемся масле приготовь яичную болтунью. Разложи начинку и сыр по восьми тортильям и сверни.','Охлади готовые буррито, заверни по одному и заморозь в маркированном пакете.'],later:'Достань один буррито, разморозь в холодильнике и разогрей.'},
+  beanwrap:{name:'Буррито с фасолью и сыром',n:8,yield:'8 буррито',art:3,hue:'mint',author:'Beth Moncel, Budget Bytes',url:BB+'make-ahead-bean-and-cheese-burritos/',
+    ins:[['Масло растительное',1,'ст. л.'],['Чеснок',1,'шт.','зубчики'],['Смесь специй чили',1,'ч. л.'],['Молотый кумин',.25,'ч. л.'],['Сушёный орегано',.25,'ч. л.'],['Длиннозёрный рис',237,'мл'],['Вода',355,'мл'],['Соль',.5,'ч. л.'],['Консервированная чёрная фасоль',850,'г'],['Тёртый чеддер',473,'мл'],['Лук зелёный',2,'шт.'],['Соус тако',118,'мл'],['Большие пшеничные тортильи',8,'шт.']],
+    steps:['Прогрей измельчённый чеснок и специи в масле. Добавь рис, воду и соль. Доведи до кипения под крышкой и готовь около 15 минут на слабом огне; дай постоять 5 минут.','Промой и обсуши фасоль. Разложи рис, фасоль, сыр, зелёный лук и соус по тортильям, сверни.','Охлади буррито и заморозь по одному в подходящей упаковке.'],later:'Разморозь одну порцию в холодильнике и разогрей.'},
+  chunky:{name:'Овощной суп с чечевицей и фасолью',n:8,yield:'8 порций',art:4,hue:'blue',author:'Beth Moncel, Budget Bytes',url:BB+'chunky-lentil-vegetable-soup/',
+    ins:[['Масло оливковое',2,'ст. л.'],['Чеснок',2,'шт.','зубчики'],['Лук репчатый',1,'шт.'],['Морковь',227,'г'],['Сельдерей',3,'шт.','стебли'],['Консервированная чёрная фасоль',425,'г'],['Коричневая чечевица',237,'мл'],['Молотый кумин',1,'ч. л.'],['Сушёный орегано',1,'ч. л.'],['Копчёная паприка',.5,'ч. л.'],['Кайенский перец',.25,'ч. л.'],['Перец чёрный',1,'щеп.'],['Томаты кубиками в банке',425,'г'],['Овощной бульон',946,'мл'],['Соль',.5,'ч. л.']],
+    steps:['Нарежь овощи. Смягчи лук, чеснок, морковь и сельдерей в масле.','Добавь промытую фасоль, чечевицу, томаты, бульон и специи. Доведи до кипения и вари на слабом огне до мягкости чечевицы.','Разлей суп по неглубоким порционным ёмкостям, охлади и заморозь.'],later:'Разогрей отдельную порцию; гарнир или зелень добавь при подаче.'},
+  quesadilla:{name:'Кесадилья с яйцом и сыром',n:6,yield:'6 кесадилий',art:1,hue:'yellow',author:'Beth Moncel, Budget Bytes',url:BB+'sausage-and-egg-breakfast-quesadillas/',
+    ins:[['Сырая колбаса для жарки',227,'г'],['Яйца',6,'шт.'],['Соль',.25,'ч. л.'],['Перец чёрный',.25,'ч. л.'],['Сыр чеддер',170,'г'],['Средние пшеничные тортильи',6,'шт.']],
+    steps:['Обжарь раскрошенную колбасу до готовности. Взбей яйца с солью и перцем и приготовь болтунью.','Разложи начинку и сыр по половинкам тортилий и сложи каждую пополам.','Для заготовки охлади начинку, заверни сложенные кесадильи по одной и заморозь.'],later:'Разморозь в холодильнике и подрумянь на сковороде, прогрев начинку.'}
+});
+Object.assign(studioRecipes.oats,{later:'Нарежь готовую запеканку на 6 порций, охлади и заморозь по отдельности. Разогрей одну порцию на завтрак.'});
+Object.assign(studioRecipes.turkey,{later:'Заморозь готовые тефтели по 4 штуки. Разогревай порцией и добавляй к гарниру или соусу.'});
+Object.assign(studioRecipes.soup,{later:'Разлей суп по порционным контейнерам, охлади и заморозь. Разогревай столько, сколько нужно.'});
+Object.assign(studioRecipes.sauce,{later:'Заморозь охлаждённый соус удобными небольшими порциями. Доставай порцию для пасты или тефтелей.'});
+studioPlans.morning.list=['oats','eggwrap','quesadilla'];
+Object.assign(studioPlans,{
+  suppers:{name:'Ужины из морозилки',desc:'Заморозь тефтели, соус и буррито отдельными порциями.',list:['turkey','sauce','beanwrap'],hue:'peach'},
+  soups:{name:'Супы порциями',desc:'Два супа, которые можно разлить по контейнерам.',list:['soup','chunky'],hue:'blue'},
+  two:{name:'Заготовки на двоих',desc:'Начни с двух порций каждого блюда. Число можно изменить.',list:['turkey','soup','sauce'],amount:2,hue:'mint'}
+});
+const guideMeta={
+  chill:{name:'Охладить и убрать',desc:'Два правила для готового блюда.',hue:'blue',url:USDA,author:'FoodSafety.gov',steps:['Разложи еду в неглубокие ёмкости.','Убери в холодильник или морозилку как можно скорее: не позже 2 часов. Если жарче 32 °C — не позже 1 часа.','Холодильник: +4 °C или ниже. Морозилка: −18 °C или ниже.']},
+  divide:{name:'Разложить по порциям',desc:'Доставай только то, что нужно.',hue:'peach',url:'https://extension.umn.edu/food/preparing/cooking-at-home/food-preservation/freezing',steps:['Раздели блюдо на порции для одного приёма пищи.','Выбирай небольшие ёмкости для морозилки: так порции быстрее промёрзнут.']},
+  tag:{name:'Подписать заготовку',desc:'Название, дата, порции.',hue:'yellow',url:'https://ask.fsis.usda.gov/article/What-materials-are-safe-to-freeze-food-in',steps:['Напиши название, дату заморозки и число порций.','Ставь более старые партии вперёд. Этикетка помогает с порядком, но сама по себе не подтверждает безопасность еды.']},
+  vac:{name:'Упаковать в вакуум',desc:'Вакуум не заменяет холод.',hue:'mint',url:'https://extension.umn.edu/food/preparing/cooking-at-home/food-preservation/freezing',extra:'https://ask.fsis.usda.gov/article/Can-I-keep-meat-in-vacuum-packages-at-room-temperature',steps:['Быстро охлади готовое блюдо и раздели на порции.','Используй пакеты для вакууматора, подходящие для морозилки. Запаяй, подпиши и заморозь.','Не оставляй скоропортящуюся еду при комнатной температуре даже в запаянном пакете.']},
+  thaw:{name:'Разморозить',desc:'Не на кухонной столешнице.',hue:'lilac',url:'https://ask.fsis.usda.gov/article/How-do-you-thaw-food-safely',steps:['Переложи нужную порцию в холодильник.','Если размораживаешь в холодной воде или микроволновке, готовь сразу после размораживания.']},
+  heat:{name:'Разогреть порцию',desc:'Проверь середину блюда.',hue:'rose',url:'https://ask.fsis.usda.gov/article/How-do-I-reheat-leftovers-safely',steps:['Разогрей готовое блюдо до 74 °C или выше.','Проверь температуру термометром в нескольких местах, особенно в середине.']}
+};
+Object.assign(studioGuides,guideMeta);
+
 const studioSource = (r) => `<div class="studio-source"><a href="${E(r.url)}" target="_blank" rel="noopener noreferrer">${E(r.author)}</a><small>Сверено ${studioDate}. ${r.ins ? 'Адаптация для приложения, без отдельной кухонной проверки.' : 'Рекомендации и пояснения к ним.'}</small>${r.safety || r.extra ? `<a href="${E(r.safety || r.extra)}" target="_blank" rel="noopener noreferrer">Источник по безопасной температуре</a>` : ''}</div>`;
 const portionsLabel = n => `${n} ${{one:'порция',few:'порции',many:'порций',other:'порции'}[pluralRu.select(n)]}`;
 function studioPet(k = prefs.pet, pose = 'peek', skin = '') {
@@ -68,13 +103,13 @@ const activePet = (pose, line = '') => !T && petOk(prefs.pet) ? `<div class="stu
 let studioTab = 'mine';
 const ownStudio = (obj, k) => Object.hasOwn(obj,k) ? obj[k] : null;
 const studioSaved = key => S.recipes.find(r => r.studioId === key);
-function studioImport(key) {
+function studioImport(key, countRecipe=true) {
   const d = ownStudio(studioRecipes,key);
-  if (!d) return null;
+  if (!d || hiddenStudioRecipes.has(key)) return null;
   let r = studioSaved(key);
   if (r) return r;
   const lines = d.ins.map(([name,q,u,kind]) => {
-    if (kind) name = 'Зубчики чеснока';
+    if (kind) name = kind === 'стебли' ? 'Стебли сельдерея' : 'Зубчики чеснока';
     const existing = all().find(i => norm(i.name) === norm(name));
     const i = existing || {id:uid(), name, c:/фарш/i.test(name)?0:/пармезан/.test(name)?1:/перец|орегано|базилик|соль|травы|орех.*молот|порошок/i.test(name)?6:7, unit:u};
     if (!existing) S.custom.push(i);
@@ -84,6 +119,7 @@ function studioImport(key) {
   S.recipes.push(r);
   const a = awardState();
   if (!a.recipes.includes(r.id)) a.recipes.push(r.id);
+  if (countRecipe) treeEarn('recipe');
   return r;
 }
 function studioTile(title, details, hue, action, id='', art='') {
@@ -98,13 +134,13 @@ function studioGuideTiles() {
 }
 function studioLibrary() {
   return `<section class="studio-library"><div class="studio-intro studio-peach"><div><small>КНИГА РЕЦЕПТОВ</small><h2>Подборки</h2><p>Открой рецепт и сохрани только то, что хочется приготовить.</p></div>${dishArt('starter','Сырники',1)}</div>
-  <div class="studio-grid">${Object.entries(studioRecipes).map(([k,d]) => studioTile(d.name,d.yield,d.hue,'studioRecipe',k,dishArt(k,d.name,d.art))).join('')}</div><h2>Готовые планы</h2>${studioPlanTiles()}</section>`;
+  <div class="studio-grid">${Object.entries(studioRecipes).filter(([k])=>!hiddenStudioRecipes.has(k)).map(([k,d]) => studioTile(d.name,d.yield,d.hue,'studioRecipe',k,dishArt(k,d.name,d.art))).join('')}</div><h2>Готовые планы</h2>${studioPlanTiles()}</section>`;
 }
 function studioRecipeSheet(k) {
   const d = ownStudio(studioRecipes,k);
-  if (!d) return;
+  if (!d || hiddenStudioRecipes.has(k)) return;
   const existing = studioSaved(k);
-  sheet(d.name,`<section class="studio-recipe-preview"><div class="studio-intro studio-${d.hue}"><strong>${E(d.yield)}</strong>${dishArt(k,d.name,d.art)}</div><h3>Ингредиенты</h3><ul>${d.ins.map(([name,q,u,kind]) => `<li>${E(kind ? 'Чеснок' : name)} · ${E(fmt(q))} ${E(kind || u)}</li>`).join('')}</ul><h3>Как приготовить</h3><ol>${d.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>${studioSource(d)}${B(existing?'Открыть мой рецепт':'Сохранить в «Мои»','studioSave','primary action',k)}</section>`);
+  sheet(d.name,`<section class="studio-recipe-preview"><div class="studio-intro studio-${d.hue}"><strong>${E(d.yield)}</strong>${dishArt(k,d.name,d.art)}</div><h3>Ингредиенты</h3><ul>${d.ins.map(([name,q,u,kind]) => `<li>${E(kind === 'зубчики' ? 'Чеснок' : name)} · ${E(fmt(q))} ${E(kind || u)}</li>`).join('')}</ul><h3>Как приготовить</h3><ol>${d.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol><div class="studio-freeze-tip"><strong>Как заготовить</strong><p>${E(d.later)}</p></div>${studioSource(d)}${B(existing?'Открыть мой рецепт':'Сохранить в «Мои»','studioSave','primary action',k)}</section>`);
 }
 function studioPlanNumbers(form) {
   const plan = ownStudio(studioPlans,form.dataset.id);
@@ -121,7 +157,7 @@ function studioPlanShopping(form) {
     const lines = mine ? mine.lines.map(([id,q,u])=>[G(id)?.name,q,u]) : d.ins;
     for (let [name,q,u,kind] of lines) {
       if (!name) continue;
-      if (kind) name = 'Зубчики чеснока';
+      if (kind) name = kind === 'стебли' ? 'Стебли сельдерея' : 'Зубчики чеснока';
       if (u==='кг') { q*=1000;u='г'; }
       if (u==='л') { q*=1000;u='мл'; }
       const key = norm(name)+'|'+u, record=sums.get(key) || {name,u,n:0};
@@ -136,22 +172,22 @@ function studioPlanSheet(k) {
   if (!p) return;
   sheet(p.name,`<p>${E(p.desc)}</p><form id="studioPlanForm" data-id="${k}">${p.list.map(key => {
     const d=studioRecipes[key], mine=studioSaved(key), already=mine && S.plan[mine.id];
-    return `<div class="studio-plan-choice" data-studio-choice="${key}"><label><input type="checkbox" ${already?'disabled':'checked'}> ${E(mine?.name || d.name)}${already?' · уже в меню':''}</label><input type="number" min="1" max="9999" step="1" required aria-label="Порции: ${E(d.name)}" value="${mine?.n || d.n}" ${already?'disabled':''}></div>`;
-  }).join('')}<details open><summary>Предварительный список покупок</summary><ul class="studio-preview-list"></ul></details>${submit('Добавить выбранное в меню')}</form>`);
+    return `<div class="studio-plan-choice" data-studio-choice="${key}"><label><input type="checkbox" ${already?'disabled':'checked'}> ${E(mine?.name || d.name)}${already?' · уже в меню':''}</label><input type="number" min="1" max="9999" step="1" required aria-label="Порции: ${E(d.name)}" value="${p.amount || mine?.n || d.n}" ${already?'disabled':''}></div>`;
+  }).join('')}<details class="studio-plan-list" open><summary>Предварительный список покупок</summary><ul class="studio-preview-list"></ul></details><div class="studio-plan-submit">${submit('Добавить выбранное в меню')}</div></form>`,'studio-plan-sheet');
   studioPlanShopping($('studioPlanForm'));
 }
 function studioPlanAdd(form) {
   const rows = studioPlanNumbers(form);
   if (!rows.length) {toast('Сначала выбери блюда.');return;}
   for (const [k,n] of rows) {
-    const r=studioImport(k);
+    const r=studioImport(k,false);
     if (r && !S.plan[r.id]) S.plan[r.id]=n;
   }
-  prune();save();D.close();go('plan');
+  treeEarn('menu');prune();save();D.close();go('plan');
 }
 function studioGuideSheet(k) {
   const g=ownStudio(studioGuides,k);
-  if (g) sheet(g.name,`<p class="studio-guide-text">${E(g.text)}</p>${studioSource(g)}`);
+  if (g) sheet(g.name,`<ol class="studio-guide-steps">${g.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>`);
 }
 function studioHomeTail(events) {
   const total = Object.values(S.stock).reduce((a,x)=>a+x.n,0);
