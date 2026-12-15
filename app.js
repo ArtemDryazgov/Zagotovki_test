@@ -3,7 +3,8 @@ const $ = (x) => document.getElementById(x),
   A = $('app'),
   D = $('modal'),
   N = $('nav'),
-  K = 'prep-test-1';
+  K = 'zagotovki:test:v1:prep-test-1';
+const testKey = key => 'zagotovki:test:v1:' + key;
 const APP_VERSION = self.ZAGOTOVKI_VERSION || '0.0.0';
 const E = (x) =>
   String(x ?? '').replace(
@@ -126,7 +127,7 @@ const storageError = (e) =>
   e && (e.name === 'QuotaExceededError' || e.code === 22)
     ? 'Не хватает места для сохранения. Сделайте резервную копию.'
     : 'Не удалось сохранить данные';
-const AUTO_BACKUP = 'prep-autobackup';
+const AUTO_BACKUP = testKey('prep-autobackup');
 function autoBackup() {
   if (T) return;
   try {
@@ -338,11 +339,13 @@ const daysLabel = n => !n ? 'Заморожено сегодня' : `${n} ${{one
 function freezer() {
   const list = Object.entries(S.stock).sort(([,a],[,b]) =>
     (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
-  if (!T) return H('Морозилка', '', T ? settingsButton() : kitchenMenuButton()) +
+  if (!T) return H('Морозилка', '', kitchenMenuButton()) +
+    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length ? portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)) : 'Место для первой партии'}</h2></div>${petOk(prefs.pet) ? studioPet(prefs.pet,list.length?'tag':'point',currentPetSkin()) : dishArt('freezer','Контейнер',9)}</div>` +
     (list.length ? `<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x]) => {
       const first = oldestKnown(x);
       return `<article class="freezer-card">${B(`${dishArt(id, x.name, x.art)}<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`, 'stock', 'row pile', id)}${B('Достать 1 порцию', 'stockQuickTake', 'soft action', id)}</article>`;
-    }).join('')}</section>` : '<p class="empty-note">Здесь будут твои заготовки.</p>') + act('+ Добавить заготовку', 'stockAdd');
+    }).join('')}</section>` : '<p class="empty-note">Добавь блюдо, дату и число порций. Можно и без рецепта.</p>') + act('+ Добавить заготовку', 'stockAdd') +
+    (!list.length ? studioTile('Как охладить и разложить','Шпаргалка · FoodSafety.gov','blue','studioGuide','chill') : '');
   let out =
     H('Морозилка', '', T ? settingsButton() : kitchenMenuButton()) +
     (!T && fresh && reaction && prefs.talk !== false && petOk(prefs.pet)
@@ -403,22 +406,27 @@ function render() {
       )
     )
     .join('');
-  if (V === 'recipes')
+  if (V === 'recipes') {
     out =
       H('Рецепты', '', T ? settingsButton() : kitchenMenuButton()) +
+      (!T ? `<div class="studio-tabs" role="group" aria-label="Разделы рецептов">${B('Мои','studioTab',studioTab==='mine'?'selected':'','mine',`aria-pressed="${studioTab==='mine'}"`)}${B('Подборки','studioTab',studioTab==='library'?'selected':'','library',`aria-pressed="${studioTab==='library'}"`)}</div>` : '') +
+      (!T && studioTab === 'library' ? studioLibrary() : (
       (!T || showGuideSearch()
         ? `<div class="recipe-filters"><label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T ? guideQuery : recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label><label class="recipe-category-filter"><span class="visually-hidden">Фильтр по категории рецепта</span><select id="recipeCategory"><option value="">Все категории</option>${artNames.map((n, i) => `<option value="${i}" ${recipeCategory === String(i) ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label></div>`
         : '') +
       `<div id="recipeResults">${recipeResults()}</div>` +
-      act('+ Новый рецепт', 'new');
+      act(S.recipes.length ? '+ Новый рецепт' : 'Добавить первый рецепт', 'new')));
+  }
   if (V === 'recipe' && r)
     out =
       H(r.name, 'recipes', B('Изменить', 'edit')) +
+      (!T ? `<div class="studio-intro studio-peach"><div><small>РЕЦЕПТ</small><h2>${portionsLabel(r.n)}</h2></div>${dishArt(r.id,r.name,r.art)}</div>` : '') +
       batchNote(r) +
-      `<h2>Ингредиенты · ${r.n} шт.</h2>` +
+      `<h2>Ингредиенты</h2>` +
       ingredients(r, r.n) +
-      act('Начать готовку', 'solo') +
-      act('Добавить в меню', 'toPlan', 'soft');
+      (!T && ownStudio(studioRecipes,r.studioId) ? studioSource(studioRecipes[r.studioId]) : '') +
+      (T ? act('Начать готовку', 'solo') + act('Добавить в меню', 'toPlan', 'soft') :
+        act('Добавить в меню', 'toPlan') + act('Начать готовку', 'solo','soft'));
   if (V === 'edit' && draft)
     out =
       H(draft.id ? 'Редактирование' : 'Новый рецепт', 'leaveEdit') +
@@ -426,6 +434,7 @@ function render() {
   if (V === 'plan')
     out =
       H('Меню', '', T ? settingsButton() : kitchenMenuButton()) +
+      (!T ? `<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' блюда · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Выбери, что приготовить'}</h2></div>${dishArt('menu','План',3)}</div>${!P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}` : '') +
       P()
         .map(
           ([id, n]) =>
@@ -444,7 +453,7 @@ function render() {
       const needed = rows.filter(x => cartStatus(x) === 'needed');
       const done = rows.filter(x => cartStatus(x) !== 'needed');
       out = H('Список покупок', 'plan', B('⋯', 'cartMenu', 'quiet', '', 'aria-label="Настройки списка покупок"')) +
-        `<h2>Нужно купить · ${needed.length}</h2>${needed.map(cartChoice).join('') || '<p class="empty-note">Покупок не осталось.</p>'}
+        `<div class="studio-intro studio-mint"><div><small>СПИСОК ПОКУПОК</small><h2>${needed.length ? 'Осталось позиций: ' + needed.length : 'Все позиции отмечены'}</h2></div></div><h2>Нужно купить · ${needed.length}</h2>${studioShoppingGroups(needed) || '<p class="empty-note">Покупок не осталось.</p>'}
         ${done.length ? `<h2>Уже есть · ${done.length}</h2>${done.map(cartChoice).join('')}` : ''}`;
     } else {
     let items = rows,
@@ -478,8 +487,9 @@ function render() {
       batchNote(r, true) +
       cookProgress(x?.marks.length || 0, r.steps.length) +
       `<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r, n)}</details>` +
-      r.steps.map((s, j) => check(s, '', 'step', j, x?.marks.includes(j))).join('') +
-      act('Завершить готовку', 'finish');
+      (T ? r.steps.map((s, j) => check(s, '', 'step', j, x?.marks.includes(j))).join('') :
+        studioCurrentStep(r,x) + `<details class="studio-all-steps"><summary>Все шаги</summary>${r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')}</details>`) +
+      act('Завершить готовку', 'finish', !T && (x?.marks.length || 0) < r.steps.length ? 'soft' : 'primary');
   }
   if (V === 'home') out = home();
   if (V === 'stats' && !T) out = stats();
@@ -490,6 +500,7 @@ function render() {
   A.dataset.view = V;
   document.body.classList.toggle('season-page', V === 'season' && !T);
   A.innerHTML = out || H('Рецепты', 'recipes');
+  document.body.classList.toggle('studio-mode', !T);
   renderGuide();
 }
 const field = (name, label, min, max, val = '') =>
@@ -671,7 +682,7 @@ function finish() {
     n = C === 'plan' ? S.cooks[ck()]?.n || S.plan[id] || r.n : r.n;
   sheet(
     'Завершить готовку',
-    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : ''}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
+    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : petOk(prefs.pet) ? activePet('cheer',petVoice[prefs.pet].cheer) : ''}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
   );
 }
 function finishMark(frozen = false) {
@@ -1136,6 +1147,29 @@ document.addEventListener('click', (e) => {
         stock(id);
       }
       break;
+    case 'studioTab':
+      if (!T) {
+        studioTab = id === 'library' ? 'library' : 'mine';
+        render();
+        A.querySelector('.studio-tabs .selected')?.focus({preventScroll:true});
+      }
+      break;
+    case 'studioRecipe':
+      if (!T) studioRecipeSheet(id);
+      break;
+    case 'studioSave':
+      if (!T) {
+        const r = studioImport(id);
+        if (!r) break;
+        studioTab = 'mine';save();D.close();go('recipe',r.id);
+      }
+      break;
+    case 'studioPlan':
+      if (!T) studioPlanSheet(id);
+      break;
+    case 'studioGuide':
+      if (!T) studioGuideSheet(id);
+      break;
     case 'kitchenDrawer':
       if (!T) openKitchenDrawer();
       break;
@@ -1160,7 +1194,7 @@ document.addEventListener('click', (e) => {
       if (T || !petOk(prefs.pet) || prefs.talk === false) { petSettings(); break; }
       const first = oldDishes()[0];
       sheet(petName(), first
-        ? speech(`Первым можно достать: ${first.name}. ${daysLabel(first.days)}.`) + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
+        ? activePet('tag',`${petVoice[prefs.pet].tag} ${first.name} · ${portionsLabel(first.n)}.`) + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
         : speech('Когда появятся партии с датами, я подскажу, что съесть первым.') + act('Настройки питомца', 'petSettings', 'soft'));
       break;
     }
@@ -1251,6 +1285,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('input', (e) => {
   let el = e.target;
+  if (el.form?.id === 'studioPlanForm') studioPlanShopping(el.form);
   if (el.id === 'q') results();
   if (el.name === 'userName' && el.form?.id === 'profileNameForm') {
     el.form.querySelector('button.primary').disabled = !cleanUserName(el.value);
@@ -1290,6 +1325,8 @@ document.addEventListener('change', (e) => {
   }
   if ('u' in el.dataset && draft) draft.lines[+el.dataset.u][2] = el.value;
   if (V === 'edit') guideDraft();
+  if (el.name === 'skin' && el.form?.id === 'petLook' && $('studio-wardrobe-preview'))
+    $('studio-wardrobe-preview').innerHTML = studioPet(prefs.pet, 'peek', el.value);
   if (el.name === 'recipe' && el.form?.id === 'stockAdd') {
     let lbl = $('stockName');
     lbl.hidden = !!el.value;
@@ -1303,6 +1340,7 @@ document.addEventListener('submit', (e) => {
     d = new FormData(f),
     id = f.dataset.id,
     n = Number(d.get('n'));
+  if (f.id === 'studioPlanForm' && !T) {studioPlanAdd(f);return;}
   if (f.id === 'batchNoteEdit') {
     saveBatchNote(R(id), d.get('lastNote'), true);
     save();
@@ -1518,8 +1556,8 @@ document.addEventListener('submit', (e) => {
       });
   }
 });
-const PK = 'prep-companion-v2',
-  TK = 'prep-tutorial-v2';
+const PK = testKey('prep-companion-v2'),
+  TK = testKey('prep-tutorial-v2');
 function readLocal(key) {
   try {
     return JSON.parse(localStorage.getItem(key));
@@ -1552,7 +1590,7 @@ let prefs = readLocal(PK) || {},
   T = null,
   real = null,
   reaction = '';
-const UPDATE_TOUR_KEY = 'prep-whats-new-6';
+const UPDATE_TOUR_KEY = testKey('prep-whats-new-6');
 const hadPreviousUse = prefs.started === true || valid(readLocal(K));
 const isInstalled = () =>
   navigator.standalone === true ||
@@ -1578,7 +1616,7 @@ const avatar = (
 const speech = (s, k = prefs.pet) =>
   `<div class="speech">${avatar(k)}<div><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const characterSpeech = (s, k = prefs.pet) =>
-  `<div class="character-intro"><div class="character-stage">${avatar(k)}</div><div class="speech-bubble"><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
+  `<div class="character-intro"><div class="character-stage">${studioPet(petOk(k) ? k : 'cap', 'peek', (!T && k === prefs.pet) ? currentPetSkin() : '')}</div><div class="speech-bubble"><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const settingsButton = () =>
   B(
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="#fff6eb"/><circle cx="16" cy="12" r="2" fill="#fff6eb"/><circle cx="10" cy="18" r="2" fill="#fff6eb"/></svg>',
@@ -1752,7 +1790,7 @@ function choose(change) {
     )
       .map(([k, [n, a]]) =>
         B(
-          `${avatar(k)}<strong>${n}</strong><small>${a}</small>`,
+          `${studioPet(k,'peek')}<strong>${n}</strong><small>${a}</small>`,
           'selectPet',
           'pet-option',
           k,
@@ -2479,7 +2517,7 @@ const chefArt =
   scarfArt =
     '<path d="M22 58q18 9 36 0v9q-17 10-36 0Z" fill="#5c997b" stroke="#f2eadc" stroke-width="1.5"/><path d="M48 64h8l2 13h-8z" fill="#5c997b" stroke="#f2eadc" stroke-width="1.5"/>';
 const festivalArt = () =>
-  `<span class="festival-art" aria-hidden="true">${avatar(undefined, 'winter')}</span>`;
+  `<span class="festival-art" aria-hidden="true">${studioPet(petOk(prefs.pet) ? prefs.pet : 'cap', 'cheer', 'winter')}</span>`;
 const seasonSnow = (count) =>
   `<span class="season-snow" aria-hidden="true">${Array.from({ length: count }, (_, i) => {
     const duration = 12 + ((i * 7) % 13);
@@ -2537,7 +2575,9 @@ function kitchenToday() {
   });
   const upcoming = P().filter(([id]) => !S.cooks['plan:' + id]?.done);
   const shopping = buys().filter(x => cartStatus(x) === 'needed').length;
-  let title = 'Что приготовим?', label = 'Составить меню', action = 'plan', id = '';
+  let title = S.recipes.length ? 'Что приготовим?' : 'Начни с сырников',
+    label = S.recipes.length ? 'Составить меню' : 'Открыть рецепт',
+    action = S.recipes.length ? 'plan' : 'studioRecipe', id = S.recipes.length ? '' : 'syr';
   if (active) {
     title = R(active.split(':')[1]).name;
     label = 'Продолжить готовку'; action = 'resumeHome'; id = active;
@@ -2551,8 +2591,9 @@ function kitchenToday() {
   const tip = list.length && !T && petOk(prefs.pet) && prefs.talk !== false
     ? kitchenShortcut('Подсказка питомца', 'petHint', '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 12h.01m3.5 0h.01m3.5 0h.01"/></svg>')
     : '';
-  return `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">НА СЕГОДНЯ</span><h2>${E(title)}</h2></div><div class="kitchen-hero-art">${featured ? dishArt(featured.id, featured.name, featured.art) : kitchenArt}</div></div>${B(label,action,'primary action',id)}</section>
-    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Что съесть первым</h2>${tip}</div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
+  return `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">НА СЕГОДНЯ</span><h2>${E(title)}</h2>${action === 'studioRecipe' && petOk(prefs.pet) && prefs.talk !== false ? `<p class="studio-hero-line">${E(petVoice[prefs.pet].peek)}</p>` : ''}</div><div class="kitchen-hero-art">${featured ? dishArt(featured.id, featured.name, featured.art) :
+      petOk(prefs.pet) ? studioPet(prefs.pet,'peek',currentPetSkin()) : kitchenArt}</div></div>${B(label,action,'primary action',id)}</section>
+    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Давние партии</h2>${tip}</div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
 }
 const kitchenMenuIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16M4 16h13"/></svg>';
 function kitchenMenuButton() {
@@ -2587,7 +2628,7 @@ function home() {
       `<section class="home-extras" aria-label="События и достижения">${festivalCard(data)}${B(`<span class="home-extra-symbol" aria-hidden="true">🏅</span><span class="grow"><strong>Зал кулинарной славы</strong><small>${medals} из 24 медалей</small></span><span aria-hidden="true">›</span>`,'achievements','row hall-cover kitchen-extra')}</section>`;
   }
   return `<div class="kitchen-topline">${kitchenMenuButton()}<div class="kitchen-header-actions">${profile}${pet}</div></div>
-    <header class="kitchen-display-title"><h1>Заготовки</h1></header>` + kitchenToday() + homeEvents();
+    <header class="kitchen-display-title"><h1>Заготовки</h1></header>` + kitchenToday() + studioHomeTail(homeEvents());
 }
 function seasonView() {
   const h = S.holiday;
@@ -2638,7 +2679,7 @@ function petSettings() {
     on = prefs.talk !== false;
   sheet(
     'Мой питомец',
-    `<div class="pet-cover">${avatar()}<strong>${E(petName())}</strong></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin ? 'selected' : ''}>Обычный</option><option value="chef" ${prefs.skin === 'chef' ? 'selected' : ''}>Шеф-повар</option><option value="scarf" ${prefs.skin === 'scarf' ? 'selected' : ''}>Уютный шарф</option>${winter ? `<option value="winter" ${prefs.skin === 'winter' ? 'selected' : ''}>Новогодний наряд</option>` : ''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`
+    `<div class="studio-pet-room"><div id="studio-wardrobe-preview">${studioPet(prefs.pet,"peek",currentPetSkin())}</div><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin ? 'selected' : ''}>Обычный</option><option value="chef" ${prefs.skin === 'chef' ? 'selected' : ''}>Шеф-повар</option><option value="scarf" ${prefs.skin === 'scarf' ? 'selected' : ''}>Уютный шарф</option>${winter ? `<option value="winter" ${prefs.skin === 'winter' ? 'selected' : ''}>Новогодний наряд</option>` : ''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`
   );
 }
 

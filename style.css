@@ -2987,3 +2987,100 @@ dialog.kitchen-drawer::backdrop { background: #39251945; }
   margin: 0; padding: 14px; border-radius: 17px; color: var(--kitchen-muted);
   background: #fffaf4; font-size: .9rem;
 }
+
+/* Studio: high-contrast type, bright tiles, restrained working views. */
+.studio-mode {
+  --studio-ink: #171525;
+  --studio-muted: #5a5469;
+  --studio-border: #e7e2ee;
+  --studio-action: #29233d;
+  --kitchen-ink: var(--studio-ink);
+  --kitchen-paper: #fbfafc;
+  --kitchen-muted: var(--studio-muted);
+  --kitchen-line: var(--studio-border);
+  background: #fbfafc;
+  color: var(--studio-ink);
+}
+.studio-mode #app { max-width: 555px; padding-inline: clamp(14px, 4vw, 22px); }
+.studio-mode h1 { font-weight: 850; }
+.studio-mode h2 { font-weight: 800; letter-spacing: -.025em; }
+.studio-mode #app .primary, .studio-mode dialog .primary { color: #fff; background: var(--studio-action); border: 0; box-shadow: none; }
+.studio-mode #app .soft, .studio-mode dialog .soft { color: #2b2540; background: #eee9fb; box-shadow: none; }
+.studio-mode #nav:not([hidden]) { background: #1d192c; border-color: #3a344f; box-shadow: 0 8px 26px #20183544; backdrop-filter: none; -webkit-backdrop-filter:none; }
+.studio-mode #nav button { color: #f4efff; }
+.studio-mode #nav .active { background: #e0d1ff; color: #24193c; }
+.studio-mode #nav button:focus-visible { outline-color: #f7c0ab; }
+.studio-mode #app[data-view='home'] .kitchen-header-actions button,
+.studio-mode .kitchen-icon { background: #fff; border: 1px solid #e8e2ee; color: #29233d; }
+.studio-mode #app[data-view='home'] .kitchen-hero {
+  background: linear-gradient(120deg,#c8aff6 0%, #ddd0fd 74%,#e9d8fa 100%); color: #211634;
+  border-radius: 24px; padding: 18px; box-shadow: none;
+}
+.studio-mode .kitchen-kicker, .studio-intro small, .studio-cook-card small { color:#3e3254; font-weight: 800; font-size:.72rem; letter-spacing:.075em; }
+.studio-mode .kitchen-hero-layout { grid-template-columns: minmax(0, 1fr) clamp(92px,29vw,140px); min-height:108px; gap:0; }
+.studio-mode .kitchen-hero-layout h2 { max-width:none; }
+.studio-hero-line { margin: 0 0 8px; line-height:1.35; font-size:.86rem; }
+.studio-mode .kitchen-hero-art .studio-pet { width:100%; height:auto; filter: drop-shadow(0 5px 5px #4235622c); }
+.studio-grid,.studio-home-pair { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px; }
+.studio-home-pair { margin-block: 15px 19px; }
+.studio-home-content h2 { margin-top: 21px; }
+.studio-tile { position:relative; isolation:isolate; display:flex; text-align:left; width:100%; min-height:110px; padding:12px; border:0; border-radius:18px; box-shadow:none; color:var(--studio-ink); overflow:hidden; }
+.studio-tile-copy { z-index:1; display:flex; flex-direction:column; gap:5px; width:100%; min-width:0; overflow-wrap:anywhere; }
+.studio-tile-copy strong { font-size:.99rem; font-weight:815; }
+.studio-tile small { max-width:85%;color:#302647; }
+.studio-tile .dish-art { position:absolute; bottom:5px;right:4px;width:50px;height:auto;opacity:.81; }
+.studio-tile .studio-tile-number { position:absolute;bottom:2px;right:12px;font-size:2.55rem;font-weight:840;color:#285d9d4f; }
+.studio-arrow { margin-top:auto; padding-top:5px;font-weight:820; }
+.studio-lilac {background:#d6c6fb;}
+.studio-peach {background:#ffd6b8;}
+.studio-blue {background:#c9e6ff;}
+.studio-mint {background:#cdf1e3;}
+.studio-yellow {background:#ffe5a0;}
+.studio-rose {background:#ffc9dc;}
+.studio-intro { display:flex; align-items:center; justify-content:space-between; min-height:92px; gap:10px; border-radius:20px; padding:16px; margin:0 0 14px; }
+.studio-intro h2 { margin:5px 0 0; font-size:clamp(23px,6.6vw,34px);line-height:1.05; }
+.studio-intro p { margin:7px 0 0; color:#3e3254; font-size:.88rem; line-height:1.4; }
+.studio-intro .dish-art,.studio-intro .studio-pet { width:75px; height:auto;flex:none; }
+.studio-tabs { display:flex;gap:6px;margin:0 0 13px;padding:4px;background:#efeaf7;border-radius:16px; }
+.studio-tabs button { flex:1;border:0;background:transparent;border-radius:13px;font-weight:750; }
+.studio-tabs .selected { color:#291d48;background:#fff;box-shadow:0 2px 6px #49376419; }
+.studio-guide-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px; }
+.studio-guide-grid .studio-tile { padding:9px;min-height:110px; }
+.studio-guide-grid .studio-tile small { display:none; }
+.studio-guide-grid .studio-tile strong { font-size:.84rem; }
+.studio-guide-graphic {position:absolute;right:8px;bottom:8px;color:#433462;opacity:.7;}
+.studio-isolation {font-size:.82rem;color:#514867;border-top:1px solid #e8e0f0;margin-top:18px;padding-top:12px;}
+.studio-market { background:#fff; border:1px solid #ede8f1; border-radius:16px; margin:9px 0 12px; padding:5px 11px; }
+.studio-market h3 { margin:9px 0 3px; font-size:.9rem; }
+.studio-market .row:last-child { border-bottom:0; }
+.studio-mode .old-dishes-list { background:white;border:1px solid #ede8f1; }
+.studio-mode .freezer-cards { margin-top:12px; }
+.studio-mode .freezer-card {background:#e5f2ff;color:#202942;}
+.studio-mode .season-task {background:#fff;border-radius:18px;}
+.studio-mode .stat-tile:nth-child(3n+1) {background:#eae0ff;}
+.studio-mode .stat-tile:nth-child(3n+2) {background:#fce2cf;}
+.studio-mode .stat-tile:nth-child(3n+3) {background:#d9ecff;}
+.studio-mode dialog:not(.kitchen-drawer) {background:#fbfafc;}
+.studio-mode dialog.kitchen-drawer {background:#f5f0ff;}
+.studio-mode .drawer-list {background:#fff;}
+.studio-source {display:grid;gap:4px;margin:12px 0 14px;padding:11px 12px;background:#efeaf7;border-radius:12px;color:#443958;}
+.studio-source a {color:#352471;font-weight:750;overflow-wrap:anywhere;}
+.studio-plan-choice {display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:8px;align-items:center;margin-bottom:8px;}
+.studio-plan-choice label {font-size:.91rem;line-height:1.3;}
+.studio-plan-choice input[type=number] {width:100%;padding:5px;}
+.studio-recipe-preview li,.studio-guide-text,.studio-preview-list li {margin-bottom:6px;line-height:1.45;}
+.studio-cook-card {background:white;border:1px solid #e7e1ef;border-radius:18px;margin:14px 0 9px;padding:17px;}
+.studio-cook-card h2 {margin-top:7px;font-size:clamp(21px,6.1vw,30px);line-height:1.21;overflow-wrap:anywhere;}
+.studio-cook-action {position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;}
+.studio-all-steps {margin-top:10px;}
+.studio-pet-room {display:grid;place-items:center;gap:3px;padding:10px;margin-bottom:12px;border-radius:19px;background:#dfd3fa;}
+.studio-pet-room svg {width:clamp(114px,41vw,166px);height:auto;}
+.studio-companion { display:flex;align-items:center;gap:8px;padding:10px;border-radius:14px;background:#e4d8fb;margin-bottom:10px;}
+.studio-companion svg {width:84px;height:auto;}
+.studio-companion p {display:grid;gap:4px;margin:0;font-size:.93rem;}
+.pet-option .studio-pet {width:min(100%,84px);height:auto;}
+.character-stage .studio-pet {width:min(100%,158px);height:auto;}
+.festival-art .studio-pet {width:100%;height:auto;}
+@media(max-width:350px){.studio-guide-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+.studio-mode #nav button.active { background: #e0d1ff !important; color: #24193c; }
+.studio-arrow svg { width: 17px; height: 17px; vertical-align: middle; }
