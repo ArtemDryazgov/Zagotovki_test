@@ -1,6 +1,6 @@
 {
   "name": "zagotovki",
-  "version": "6.2.2",
+  "version": "6.2.3",
   "private": true,
   "description": "Веб-приложение для домашних рецептов, плана готовки и запасов в морозилке",
   "scripts": {

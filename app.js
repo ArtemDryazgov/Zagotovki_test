@@ -2568,6 +2568,13 @@ function openKitchenDrawer() {
   sheet('Разделы', `<p class="drawer-caption">Кухня и приложение</p><div class="drawer-list">${links.map(([label, action, graphic, tone]) =>
     B(`<span class="drawer-icon ${tone}"><svg aria-hidden="true" viewBox="0 0 24 24">${graphic}</svg></span><span class="grow">${label}</span><span class="drawer-chevron" aria-hidden="true">›</span>`,action,'row drawer-row')).join('')}</div>`,'kitchen-drawer');
 }
+function homeEvents() {
+  const featured = festivalCard();
+  return `<section class="home-events" aria-labelledby="home-events-title">
+    <h2 id="home-events-title">События</h2>
+    ${featured || '<p class="home-events-empty">Пока нет активных событий.</p>'}
+  </section>`;
+}
 function home() {
   const profile = kitchenShortcut('Профиль', 'stats', kitchenProfileIcon, 'kitchen-profile');
   const pet = kitchenShortcut('Настройки питомца', 'petSettings', kitchenPawIcon, 'kitchen-paw');
@@ -2580,7 +2587,7 @@ function home() {
       `<section class="home-extras" aria-label="События и достижения">${festivalCard(data)}${B(`<span class="home-extra-symbol" aria-hidden="true">🏅</span><span class="grow"><strong>Зал кулинарной славы</strong><small>${medals} из 24 медалей</small></span><span aria-hidden="true">›</span>`,'achievements','row hall-cover kitchen-extra')}</section>`;
   }
   return `<div class="kitchen-topline">${kitchenMenuButton()}<div class="kitchen-header-actions">${profile}${pet}</div></div>
-    <header class="kitchen-display-title"><h1>Заготовки</h1></header>` + kitchenToday();
+    <header class="kitchen-display-title"><h1>Заготовки</h1></header>` + kitchenToday() + homeEvents();
 }
 function seasonView() {
   const h = S.holiday;
@@ -2851,7 +2858,7 @@ function updateTourSlides() {
               ? '«Новогодний стол» уже начался! Загляни на обложку события, чтобы узнать подробности.'
               : '«Новогодний стол» — новое событие на подходе! На обложке — отсчёт до начала. На старте откроется задание и можно будет узнать о призах.',
             'home',
-            '.kitchen-menu-button'
+            '.home-events .festival-cover'
           ]
         ])
   ];

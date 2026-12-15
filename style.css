@@ -2979,3 +2979,11 @@ dialog.kitchen-drawer::backdrop { background: #39251945; }
 @media (prefers-reduced-motion: reduce) {
   dialog.kitchen-drawer[open],dialog.kitchen-drawer.closing { animation: none; }
 }
+
+#app[data-view='home'] .home-events { margin-block: 22px 4px; }
+.home-events > h2 { margin: 0 0 10px; font-size: 1.22rem; }
+#app[data-view='home'] .home-events .festival-cover { min-height: 114px; }
+.home-events-empty {
+  margin: 0; padding: 14px; border-radius: 17px; color: var(--kitchen-muted);
+  background: #fffaf4; font-size: .9rem;
+}
