@@ -100,7 +100,7 @@ const petVoice = {
   peng:{peek:'Подберём первое блюдо?', tag:'Самая давняя партия на виду.', cheer:'Готово! Что стоит запомнить для следующей партии?'},
   panda:{peek:'О, давай попробуем что-нибудь из подборки!', tag:'Нашлась заготовка, которую лучше достать первой.', cheer:'Вот это партия! Есть идея, что улучшить в следующий раз?'}
 };
-const currentPetSkin = () => !T && (prefs.skin !== 'winter' || S.holiday?.unlocked) && (prefs.skin !== 'baker' || S.holiday?.baker) ? prefs.skin : '';
+const currentPetSkin = () => !T && petOutfitAvailable(prefs.skin,S.holiday) ? prefs.skin : '';
 const activePet = (pose, line = '') => !T && petOk(prefs.pet) ? `<div class="studio-companion">${studioPet(prefs.pet,pose,currentPetSkin())}${prefs.talk !== false && line ? `<p><b>${E(petName())}</b><span>${E(line)}</span></p>` : ''}</div>` : '';
 let studioTab = 'mine';
 const ownStudio = (obj, k) => Object.hasOwn(obj,k) ? obj[k] : null;

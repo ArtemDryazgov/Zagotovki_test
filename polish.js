@@ -22,7 +22,7 @@ function treeCover(h=S.holiday) {
   const phase=seasonPhase();
   if (phase==='ended') return '';
   const text=phase==='upcoming'?'До старта':'Событие уже идёт';
-  return B(`${treeAtmosphere()}${petOk(prefs.pet)?eventArt('event-pet-'+winterPetKey(),'winter-cover-pet'):''}<span class="winter-cover-copy"><strong>Ёлка на кухне${eventArt('event-title','winter-lettering')}</strong><span>Доставай любимую кружку. Скоро пригодится.</span><small data-season-clock>${E(seasonTime())}</small></span>`,'season','tree-cover winter-cover','',`aria-label="Ёлка на кухне. Доставай любимую кружку. Скоро пригодится. ${text}. ${E(seasonTime())}"`);
+  return B(`${treeAtmosphere()}${petOk(prefs.pet)?winterScenePet('winter-cover-pet'):''}<span class="winter-cover-copy"><strong>Ёлка на кухне${eventArt('event-title','winter-lettering')}</strong><span>Доставай любимую кружку. Скоро пригодится.</span><small data-season-clock>${E(seasonTime())}</small></span>`,'season','tree-cover winter-cover','',`aria-label="Ёлка на кухне. Доставай любимую кружку. Скоро пригодится. ${text}. ${E(seasonTime())}"`);
 }
 const eventSpots=[[72,34],[84,48],[60,51],[84,72],[62,74]];
 function treeScreen() {
@@ -47,7 +47,7 @@ function treeScreen() {
     return `<button data-a="winterSlot" data-id="${j}" aria-label="${E(label)}" ${!d&&!waiting.length?'disabled':''} class="winter-slot ${d?'has-mug':''}" style="--spot-x:${x}%;--spot-y:${y}%;--mug:${d?.[4]||'#e3d2a4'}">${content}</button>`;
   }).join('');
   return `<div class="winter-event">${H('Ёлка на кухне','home')}<p class="winter-event-clock" data-season-clock>${E(seasonTime())}</p>
-    <div class="tree-cover winter-stage">${treeAtmosphere()}${petOk(prefs.pet)?eventArt('event-pet-'+winterPetKey(),'winter-stage-pet'):''}<span class="winter-star ${count===5?'is-lit':''}" role="img" aria-label="${count===5?'Звезда горит':'Звезда ещё не горит'}">★</span>${slots}</div>
+    <div class="tree-cover winter-stage">${treeAtmosphere()}${petOk(prefs.pet)?winterScenePet('winter-stage-pet'):''}<span class="winter-star ${count===5?'is-lit':''}" role="img" aria-label="${count===5?'Звезда горит':'Звезда ещё не горит'}">★</span>${slots}</div>
     <div class="winter-progress"><strong>Напитки: ${count} из 5</strong><span>На ёлке: ${decorated} из 5</span></div>
     <p class="winter-instruction">${waiting.length?'Нажми на свободную ветку и выбери кружку.':count===5?'Все пять напитков готовы, звезда загорелась!':'Заготовь зимний напиток, чтобы получить кружку для ёлки.'}</p>
     <section class="winter-reward">${eventArt('event-outfit-'+winterPetKey(),'winter-reward-pet')}<div><small>НАГРАДА</small><h2>Зимний пекарь</h2><p>${h.baker?'Наряд открыт и сохранён в гардеробе.':'Заморозь три разных зимних напитка, чтобы открыть наряд.'}</p>${h.baker?B(prefs.skin==='baker'?'Наряд надет':'Надеть наряд','winterWear','winter-chip','',prefs.skin==='baker'?'disabled':''):''}</div></section>
@@ -183,4 +183,9 @@ function dailyStarter() {
   const options = Object.keys(studioRecipes).filter(k=>k!=='sauce'&&!hiddenStudioRecipes.has(k)).map(k=>[k,'studioRecipe',studioRecipes[k].name])
     .concat(Object.entries(studioPlans).map(([k,p])=>[k,'studioPlan',p.name]));
   return options[((localDailySeed(localDate())%options.length)+options.length)%options.length];
+}
+
+function winterScenePet(cls) {
+  const key=winterPetKey();
+  return artImage(petArt(key,'base',currentPetSkin() || 'baker'),cls);
 }

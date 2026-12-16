@@ -16,10 +16,35 @@ function coverFor(id,name,category,editing=false) {
 function artImage(src, cls) {
   return `<img class="${cls}" src="${E(src)}" alt="" aria-hidden="true" decoding="async" draggable="false">`;
 }
-function petArt(k,pose,skin) {
-  if(skin==='baker' && petOk(k))return './assets/art/event-pet-'+k+'.webp';
-  const asset = artAsset('pet-'+k+'-'+(skin || pose)) || (!skin && artAsset('pet-'+k+'-base'));
-  return asset || '';
+// One wardrobe for all surfaces. An outfit is selectable only when every pet
+// has every required pose in the art catalogue (also checked in the release test).
+const petWardrobe = Object.freeze({
+  '': { label: 'Обычный' },
+  chef: { label: 'Шеф-повар' },
+  scarf: { label: 'Уютный шарф' },
+  baker: { label: 'Зимний пекарь', unlock: 'baker' },
+  winter: { label: 'Новогодний наряд', unlock: 'unlocked' }
+});
+const petPoses = Object.freeze({base:'base', peek:'base', tag:'base', cheer:'base', point:'base', talk:'talk'});
+function petArtKey(k, pose, skin) {
+  return pose==='base'
+    ? (skin==='baker' ? 'event-pet-'+k : 'pet-'+k+'-'+(skin||'base'))
+    : 'pet-'+k+'-'+pose+(skin?'-'+skin:'');
+}
+function petOutfitKnown(skin) {
+  return typeof skin==='string' && Object.hasOwn(petWardrobe,skin) &&
+    ['cap','panda','peng'].every(k => [...new Set(Object.values(petPoses))]
+      .every(p => artAsset(petArtKey(k,p,skin))));
+}
+function petOutfitAvailable(skin, holiday) {
+  if (!petOutfitKnown(skin)) return false;
+  const gate=petWardrobe[skin].unlock;
+  return !gate || Boolean(holiday?.[gate]);
+}
+function petArt(k,pose,skin='') {
+  if (!petOk(k)) return '';
+  const position=Object.hasOwn(petPoses,pose)?petPoses[pose]:'base';
+  return artAsset(petArtKey(k,position,petOutfitKnown(skin)?skin:''));
 }
 function coverPreview() {
   const url=coverFor(draft.id,draft.name,draft.art,true);

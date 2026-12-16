@@ -1411,11 +1411,7 @@ document.addEventListener('submit', (e) => {
         .trim()
         .slice(0, 24),
       chosen = d.get('skin'),
-      skin = ['chef', 'scarf'].includes(chosen)
-        ? chosen
-        : chosen === 'winter' && S.holiday.unlocked
-          ? 'winter'
-          : chosen === 'baker' && S.holiday.baker ? 'baker' : '';
+      skin = petOutfitAvailable(chosen,S.holiday) ? chosen : '';
     if (setPetPrefs({ ...prefs, names: { ...prefs.names, [prefs.pet]: name }, skin })) D.close();
     return;
   }
@@ -1642,9 +1638,7 @@ if (!hadPreviousUse && !readLocal(UPDATE_TOUR_KEY)) writeLocal(UPDATE_TOUR_KEY, 
 const petOk = (k) => Object.hasOwn(pets, k);
 const avatar = (
   k = prefs.pet,
-  skin = !T && k === prefs.pet && (!prefs.skin || prefs.skin !== 'winter' || S.holiday?.unlocked)
-    ? prefs.skin
-    : ''
+  skin = k === prefs.pet ? currentPetSkin() : ''
 ) => {
   const key = petOk(k) ? k : 'cap',
     art =
@@ -1656,7 +1650,7 @@ const avatar = (
 const speech = (s, k = prefs.pet) =>
   `<div class="speech">${avatar(k)}<div><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const characterSpeech = (s, k = prefs.pet) =>
-  `<div class="character-intro"><div class="character-stage">${studioPet(petOk(k) ? k : 'cap', 'peek', (!T && k === prefs.pet) ? currentPetSkin() : '')}</div><div class="speech-bubble"><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
+  `<div class="character-intro"><div class="character-stage">${studioPet(petOk(k) ? k : 'cap', 'talk', k === prefs.pet ? currentPetSkin() : '')}</div><div class="speech-bubble"><strong>${E(petName(k))}</strong><p>${E(s)}</p></div></div>`;
 const settingsButton = () =>
   B(
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="8" cy="6" r="2" fill="#fff6eb"/><circle cx="16" cy="12" r="2" fill="#fff6eb"/><circle cx="10" cy="18" r="2" fill="#fff6eb"/></svg>',
@@ -1943,15 +1937,16 @@ function renderScreenIntro() {
   document.body.classList.toggle('screen-intro',!!introView);
   if (!introView || D.open) return;
   positionStartGuide();
-  if (guideLayer.dataset.intro===V+'|'+prefs.pet) return;
-  guideLayer.dataset.intro=V+'|'+prefs.pet;
+  const skin=currentPetSkin(), stamp=[V,prefs.pet,skin].join('|');
+  if (guideLayer.dataset.intro===stamp) return;
+  guideLayer.dataset.intro=stamp;
   const message=V==='freezer'&&!Object.values(S.stock).some(x=>x.n>0)
     ? 'Здесь будут твои запасы. Можешь добавить первую заготовку.'
     : V==='season'&&seasonPhase()==='upcoming'
       ? 'Здесь видно, когда начнётся событие.'
       : screenIntros[V];
   const close=B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','closeScreenIntro','quiet guide-close','','aria-label="Закрыть подсказку"');
-  guideLayer.innerHTML=`<div class="guide-reserved with-pet"><div class="guide-pet">${studioPet(prefs.pet,'talk')}</div><div class="game-bubble">${close}<div class="guide-message"><p class="game-line" role="status">${E(message)}</p></div></div></div>`;
+  guideLayer.innerHTML=`<div class="guide-reserved with-pet"><div class="guide-pet">${studioPet(prefs.pet,'talk',skin)}</div><div class="game-bubble">${close}<div class="guide-message"><p class="game-line" role="status">${E(message)}</p></div></div></div>`;
 }
 
 const intro = [['home', 'Начнём с твоего блюда. Нажми «Открыть рецепты».', '.kitchen-hero [data-a=recipes]']];
@@ -2345,7 +2340,7 @@ function petPrefs(raw) {
     talk: raw.talk !== false,
     showPlans: raw.showPlans !== false,
     showGuides: raw.showGuides !== false,
-    skin: ['chef', 'scarf', 'winter', 'baker'].includes(raw.skin) ? raw.skin : '',
+    skin: petOutfitKnown(raw.skin) ? raw.skin : '',
     names: Object.fromEntries(
       Object.keys(pets)
         .filter((k) => typeof raw.names?.[k] === 'string' && raw.names[k].trim())
@@ -2454,11 +2449,10 @@ function petSettings() {
     choose(true);
     return;
   }
-  const winter = S.holiday.unlocked,
-    on = prefs.talk !== false;
+  const on = prefs.talk !== false;
   sheet(
     'Мой питомец',
-    `<div class="studio-pet-room"><div id="studio-wardrobe-preview">${studioPet(prefs.pet,"peek",currentPetSkin())}</div><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin ? 'selected' : ''}>Обычный</option><option value="chef" ${prefs.skin === 'chef' ? 'selected' : ''}>Шеф-повар</option><option value="scarf" ${prefs.skin === 'scarf' ? 'selected' : ''}>Уютный шарф</option>${S.holiday.baker ? `<option value="baker" ${prefs.skin === 'baker' ? 'selected' : ''}>Зимний пекарь</option>` : ''}${winter ? `<option value="winter" ${prefs.skin === 'winter' ? 'selected' : ''}>Новогодний наряд</option>` : ''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь поле пустым, чтобы вернуть имя по умолчанию.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`,
+    `<div class="studio-pet-room"><div id="studio-wardrobe-preview">${studioPet(prefs.pet,"peek",currentPetSkin())}</div><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin">${Object.entries(petWardrobe).filter(([k])=>petOutfitAvailable(k,S.holiday)).map(([k,v])=>`<option value="${k}" ${k===currentPetSkin()?'selected':''}>${E(v.label)}</option>`).join('')}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь поле пустым, чтобы вернуть имя по умолчанию.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`,
     'pet-wardrobe-sheet'
   );
 }
