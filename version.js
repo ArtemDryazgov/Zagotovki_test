@@ -5,4 +5,4 @@
  * npm run check:version.
  */
 'use strict';
-self.ZAGOTOVKI_VERSION = '7.1.0';
+self.ZAGOTOVKI_VERSION = '7.2.0';

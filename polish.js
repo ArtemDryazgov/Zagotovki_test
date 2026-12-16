@@ -22,8 +22,8 @@ function treeEarn(key, data=S) {
   return true;
 }
 function treeScene(n, showReward) {
-  const x = petOk(prefs.pet) ? studioPet(prefs.pet, showReward?'cheer':'tag', showReward?'winter':'') : '';
-  return `<span class="tree-art" aria-hidden="true"><svg viewBox="0 0 170 178" class="tree-spruce">
+  const x = petOk(prefs.pet) ? studioPet(prefs.pet, showReward?'cheer':'tag', 'winter') : '';
+  return `<span class="tree-art ${artAsset('season')?'tree-rendered':''}" aria-hidden="true"><svg viewBox="0 0 170 178" class="tree-spruce">
     <ellipse cx="93" cy="158" rx="65" ry="13" fill="#63314b" opacity=".17"/><path d="M75 132h30l-5 29H80Z" fill="#a77250" stroke="#573e45" stroke-width="2"/>
     <path d="M90 13c6 21 24 48 39 61-9 4-16 5-24 0 15 23 32 41 43 48-7 7-20 8-33 1 11 14 24 24 35 27-16 10-29 8-41 0-13 9-27 9-38 0-12 8-24 9-42 0 13-7 23-15 35-27-12 5-23 5-31-1 14-9 27-27 40-48-8 4-16 4-24 0 19-17 36-42 41-61Z" fill="#588873" stroke="#34584c" stroke-width="3"/>
     <path d="M90 28c-7 21-18 33-27 40m30 7c17 23 29 33 37 39m-56-9c-10 15-24 29-34 34m49-17c8 11 20 24 37 27" fill="none" stroke="#8eb29b" stroke-width="4" stroke-linecap="round"/>
@@ -97,7 +97,7 @@ function hallStudio() {
   const next=rows.filter(x=>!x.won).sort((a,b)=>(a.n-a.total)-(b.n-b.total))[0];
   const quick=next ? `<div class="studio-hall-next"><small>БЛИЖАЙШАЯ НАГРАДА</small><h2>${E(next.name)}</h2><p>${E(awardGoal(next.key,next.n))} · ${next.total} из ${next.n}</p><progress value="${next.total}" max="${next.n}" aria-label="Прогресс"></progress>${T ? '' : act({recipes:'Открыть рецепты',plan:'Открыть меню',cooking:'К готовке',freezer:'Открыть морозилку'}[next.key],hallActions[next.key],'soft')}</div>` : '';
   return H('Зал славы',T?'':'home')+
-    `<div class="studio-intro studio-lilac studio-hall-intro"><div><small>ТВОИ МЕДАЛИ</small><h2>${won} из ${rows.length}</h2></div>${petOk(prefs.pet)?studioPet(prefs.pet,'cheer',currentPetSkin()):hallMark('cooking',won)}</div>${quick}`+
+    `<div class="studio-intro studio-lilac studio-hall-intro"><div><small>ТВОИ МЕДАЛИ</small><h2>${won} из ${rows.length}</h2></div>${artAsset('award')?artImage(artAsset('award'),'dish-art recipe-cover-picture'):hallMark('cooking',won)}</div>${quick}`+
     Object.keys(awardGroups).map(key=>`<section class="studio-hall-group"><h2>${E(awardGroups[key][0])}</h2><div class="studio-medals">${rows.filter(x=>x.key===key).map(x=>B(`${hallMark(key,x.n)}<strong>${E(x.name)}</strong><small>${x.won?'Получено':Math.min(x.total,x.n)+' из '+x.n}</small>`,'hallMedal',`studio-medal studio-${hallHue[key]}${x.won?' is-won':' is-locked'}`,key+':'+x.j)).join('')}</div></section>`).join('');
 }
 function hallDetail(id) {
@@ -108,7 +108,7 @@ function hallDetail(id) {
 }
 const localDailySeed = date => Date.parse(date+'T00:00:00Z')/864e5;
 function dailyStarter() {
-  const options = Object.keys(studioRecipes).filter(k=>!hiddenStudioRecipes.has(k)).map(k=>[k,'studioRecipe',studioRecipes[k].name])
+  const options = Object.keys(studioRecipes).filter(k=>k!=='sauce'&&!hiddenStudioRecipes.has(k)).map(k=>[k,'studioRecipe',studioRecipes[k].name])
     .concat(Object.entries(studioPlans).map(([k,p])=>[k,'studioPlan',p.name]));
   return options[((localDailySeed(localDate())%options.length)+options.length)%options.length];
 }

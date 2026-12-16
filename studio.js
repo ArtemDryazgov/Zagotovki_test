@@ -72,6 +72,8 @@ const studioSource = (r) => `<div class="studio-source"><a href="${E(r.url)}" ta
 const portionsLabel = n => `${n} ${{one:'порция',few:'порции',many:'порций',other:'порции'}[pluralRu.select(n)]}`;
 function studioPet(k = prefs.pet, pose = 'peek', skin = '') {
   if (!petOk(k)) return '';
+  const picture=petArt(k,pose,skin);
+  if (picture) return artImage(picture,'studio-pet studio-pet-image');
   const theme = {
     cap:['#d99c62','#f1c493','#a76747','#f59161','#a75236'],
     peng:['#415776','#f8f6ea','#2c405b','#81c9e6','#3e7094'],
@@ -126,14 +128,14 @@ function studioTile(title, details, hue, action, id='', art='') {
   return B(`<span class="studio-tile-copy"><strong>${E(title)}</strong><small>${E(details)}</small><span class="studio-arrow" aria-hidden="true">${studioArrow}</span></span>${art}`,action,`studio-tile studio-${hue}`,id);
 }
 function studioPlanTiles() {
-  return `<div class="studio-grid">${Object.entries(studioPlans).map(([k,p]) => studioTile(p.name,p.list.length+' блюда',p.hue,'studioPlan',k,dishArt(k,p.name,k==='morning'?1:0))).join('')}</div>`;
+  return `<div class="studio-grid">${Object.entries(studioPlans).map(([k,p]) => studioTile(p.name,p.list.length+' блюда',p.hue,'studioPlan',k,artAsset('plan-'+k)?artImage(artAsset('plan-'+k),'dish-art recipe-cover-picture'):dishArt(p.list[0],studioRecipes[p.list[0]].name,studioRecipes[p.list[0]].art))).join('')}</div>`;
 }
 function studioGuideTiles() {
   return `<div class="studio-guide-grid">${Object.entries(studioGuides).map(([k,x],i) =>
-    studioTile(x.name,x.desc,x.hue,'studioGuide',k,`<span aria-hidden="true" class="studio-guide-graphic">${icon([2,10,6][i])}</span>`)).join('')}</div>`;
+    studioTile(x.name,x.desc,x.hue,'studioGuide',k,k==='chill'&&artAsset('guide-freezer')?artImage(artAsset('guide-freezer'),'dish-art recipe-cover-picture'):`<span aria-hidden="true" class="studio-guide-graphic">${icon([2,10,6][i])}</span>`)).join('')}</div>`;
 }
 function studioLibrary() {
-  return `<section class="studio-library"><div class="studio-intro studio-peach"><div><small>КНИГА РЕЦЕПТОВ</small><h2>Подборки</h2><p>Открой рецепт и сохрани только то, что хочется приготовить.</p></div>${dishArt('starter','Сырники',1)}</div>
+  return `<section class="studio-library"><div class="studio-intro studio-peach"><div><small>КНИГА РЕЦЕПТОВ</small><h2>Подборки</h2><p>Открой рецепт и сохрани только то, что хочется приготовить.</p></div>${artAsset('notebook')?artImage(artAsset('notebook'),'dish-art recipe-cover-picture'):dishArt('starter','Кулинарная книга',-1)}</div>
   <div class="studio-grid">${Object.entries(studioRecipes).filter(([k])=>!hiddenStudioRecipes.has(k)).map(([k,d]) => studioTile(d.name,d.yield,d.hue,'studioRecipe',k,dishArt(k,d.name,d.art))).join('')}</div><h2>Готовые планы</h2>${studioPlanTiles()}</section>`;
 }
 function studioRecipeSheet(k) {
@@ -190,12 +192,7 @@ function studioGuideSheet(k) {
   if (g) sheet(g.name,`<ol class="studio-guide-steps">${g.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>`);
 }
 function studioHomeTail(events) {
-  const total = Object.values(S.stock).reduce((a,x)=>a+x.n,0);
-  const oldest = oldDishes()[0];
-  const info = oldest ? studioTile('Что съесть первым', oldest.name + ' · ' + portionsLabel(oldest.n), 'peach','homeOldStock',oldest.id,dishArt(oldest.id,oldest.name)) :
-    studioTile('Готовые планы','Выбери блюда и порции','peach','studioPlan','morning',dishArt('morning','Сырники',1));
-  return `<section class="studio-home-pair" aria-label="Быстрые действия">${info}${studioTile('Морозилка',total ? portionsLabel(total) : 'Добавить первую партию','blue','freezer','',`<span class="studio-tile-number" aria-hidden="true">${total || icon(2)}</span>`)}</section>
-  ${events}<section class="studio-home-content"><h2>Готовые планы</h2>${studioPlanTiles()}<h2>Шпаргалки</h2>${studioGuideTiles()}</section>
+  return `${events}<section class="studio-home-content"><h2>Готовые планы</h2>${studioPlanTiles()}<h2>Шпаргалки</h2>${studioGuideTiles()}</section>
   ${String(location.pathname).split('/').filter(Boolean)[0]?.toLowerCase()==='zagotovki_test' && !S.recipes.length ? '<p class="studio-isolation">У тестовой версии отдельные данные. Если нужны старые рецепты, восстанови свою JSON-копию через боковое меню.</p>' : ''}`;
 }
 function studioShoppingGroups(list) {

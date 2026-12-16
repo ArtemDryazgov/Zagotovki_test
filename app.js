@@ -313,6 +313,8 @@ function ingredients(r, n) {
 }
 const tones = ['#f3d1ae', '#e9bcc6', '#d5e5c9', '#f2d994', '#ccdff0'];
 function dishArt(id, name, choice) {
+  const image = coverFor(id,name,choice);
+  if (image) return artImage(image,'dish-art recipe-cover-picture');
   const k = artIndex(name, choice);
   const item = [
     `<ellipse cx="23" cy="32" rx="10" ry="7" fill="#b96145"/><ellipse cx="38" cy="32" rx="10" ry="7" fill="#a34b37"/><ellipse cx="32" cy="23" rx="10" ry="7" fill="#cc7957"/><path d="M27 23l7-2m-16 11 6-2m12 3 6-2" stroke="#76362e" fill="none"/>`,
@@ -341,7 +343,7 @@ function freezer() {
     (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
   const k = T?.pet || prefs.pet;
   return H('Морозилка','',T?settingsButton():kitchenMenuButton())+
-    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length?portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)):'Пока пусто'}</h2></div>${petOk(k)?studioPet(k,list.length?'tag':'point',currentPetSkin()):dishArt('freezer','Контейнер',9)}</div>`+
+    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length?portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)):'Пока пусто'}</h2></div>${artAsset('freezer')?artImage(artAsset('freezer'),'dish-art recipe-cover-picture'):dishArt('freezer','Контейнер',9)}</div>`+
     (list.length?`<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x])=>{
       const first=oldestKnown(x);
       return `<article class="freezer-card">${B(`<span class="freezer-food-icon">${dishArt(id,x.name,x.art)}</span><span class="grow"><strong>${E(x.name)}</strong><small>${portionsLabel(x.n)} · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`,'stock','row freezer-stock-row',id)}${T?'':B('Достать 1 порцию','stockQuickTake','soft action',id)}</article>`;
@@ -398,7 +400,7 @@ function render() {
   if (V === 'recipe' && r)
     out =
       H(r.name, 'recipes', B('Изменить', 'edit')) +
-      (!T ? `<div class="studio-intro studio-peach"><div><small>РЕЦЕПТ</small><h2>${portionsLabel(r.n)}</h2></div>${dishArt(r.id,r.name,r.art)}</div>` : '') +
+      (!T ? `<div class="studio-intro studio-peach recipe-detail-cover"><div><small>ПОРЦИИ</small><h2>${portionsLabel(r.n)}</h2></div>${dishArt(r.id,r.name,r.art)}</div>` : '') +
       batchNote(r) +
       `<h2>Ингредиенты</h2>` +
       ingredients(r, r.n) +
@@ -644,7 +646,7 @@ function finish() {
     n = C === 'plan' ? S.cooks[ck()]?.n || S.plan[id] || r.n : r.n;
   sheet(
     'Завершить готовку',
-    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : petOk(prefs.pet) ? activePet('cheer',petVoice[prefs.pet].cheer) : ''}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
+    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : '<p>Блюдо готово. Укажи, сколько порций убрать в морозилку.</p>'}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
   );
 }
 function finishMark(frozen = false) {
@@ -1178,8 +1180,8 @@ document.addEventListener('click', (e) => {
       if (T || !petOk(prefs.pet) || prefs.talk === false) { petSettings(); break; }
       const first = oldDishes()[0];
       sheet(petName(), first
-        ? activePet('tag',`${petVoice[prefs.pet].tag} ${first.name} · ${portionsLabel(first.n)}.`) + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
-        : speech('Когда появятся партии с датами, я подскажу, что съесть первым.') + act('Настройки питомца', 'petSettings', 'soft'));
+        ? `<p>${E(petVoice[prefs.pet].tag)} <strong>${E(first.name)}</strong> · ${E(portionsLabel(first.n))}.</p>` + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
+        : '<p>Когда появятся партии с датами, я подскажу, что съесть первым.</p>' + act('Настройки питомца', 'petSettings', 'soft'));
       break;
     }
     case 'resumeHome': {
@@ -1294,6 +1296,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('change', (e) => {
   let el = e.target;
+  if (el.id === 'recipe-photo') { loadRecipePhoto(el.files?.[0]); return; }
   if (el.id === 'recipe-category' && draft) {
     draft.art = el.value === '' ? null : +el.value;
     updateArtPreview();
@@ -1601,6 +1604,8 @@ const avatar = (
   const key = petOk(k) ? k : 'cap',
     art =
       skin === 'winter' ? winterArt : skin === 'chef' ? chefArt : skin === 'scarf' ? scarfArt : '';
+  const picture=petArt(key,'base',skin);
+  if (picture) return `<span class="avatar avatar-photo" style="--pet-bg:${pets[key][2]}" aria-hidden="true">${artImage(picture,'avatar-image')}</span>`;
   return `<span class="avatar" style="--pet-bg:${pets[key][2]}" aria-hidden="true"><svg viewBox="0 0 80 80" fill="#47323a">${parts[key]}${art}</svg></span>`;
 };
 const speech = (s, k = prefs.pet) =>
@@ -1635,7 +1640,7 @@ const extraArt = [
   '<path d="M18 33q-1-12 13-12 4-7 12-2 10 5 3 14-10 11-28 0" fill="#829d67"/><path d="m22 33 15-11m-5 16 10-10" stroke="#45644e"/><circle cx="26" cy="25" r="4" fill="#ce6552"/><circle cx="40" cy="34" r="4" fill="#d59354"/>',
   '<rect x="21" y="17" width="22" height="24" rx="5" fill="#8daea8"/><path d="M22 18h20m-20 8h20v10H22" stroke="#456862" fill="#e2eee0"/><path d="M30 33q3-6 6-1-3 4-6 1" fill="#689478"/>'
 ];
-function artIndex(name, choice) {
+function artIndex(name, choice, fallback=true) {
   if (Number.isInteger(choice) && choice >= 0 && choice < artNames.length) return choice;
   const tests = [
     /котлет|тефтел|фрикадел|биточ/i,
@@ -1650,14 +1655,14 @@ function artIndex(name, choice) {
     /заготов|замороз|варень|соус/i
   ];
   let i = tests.findIndex((r) => r.test(name));
-  return i < 0 ? [3, 5, 8, 9][Array.from(name).reduce((a, c) => a + c.charCodeAt(0), 0) % 4] : i;
+  return i < 0 && fallback ? [3, 5, 8, 9][Array.from(name).reduce((a, c) => a + c.charCodeAt(0), 0) % 4] : i;
 }
 function artControl() {
-  return `<div class="art-control"><span id="art-preview">${dishArt(draft.id, draft.name, draft.art)}</span><label class="field">Категория рецепта<select id="recipe-category"><option value="">Подобрать автоматически</option>${artNames.map((n, i) => `<option value="${i}" ${draft.art === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+  return (T?'':coverButton())+`<div class="art-control"><label class="field">Категория рецепта<select id="recipe-category"><option value="">Подобрать автоматически</option>${artNames.map((n, i) => `<option value="${i}" ${draft.art === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
 }
 function updateArtPreview() {
-  const el = $('art-preview');
-  if (el) el.innerHTML = dishArt(draft.id, draft.name, draft.art);
+  const el = $('recipe-cover-preview');
+  if (el) el.innerHTML = coverPreview();
 }
 
 function startRecipe(id) {
@@ -2376,14 +2381,13 @@ function noteAwards(titles, congrats, tip) {
   const el = $('pet-status'),
     won = titles.filter(Boolean);
   clearTimeout(praiseTimer);
-  el.innerHTML = activePet(won.length ? 'cheer' : 'peek',
-    (won.length
+  const message = (won.length
       ? `${won.length > 1 ? 'Медали' : 'Медаль'}: ${won.map((x) => '«' + x + '»').join(', ')}. `
       : '') +
       congrats +
       ' ' +
-      tip
-  );
+      tip;
+  el.innerHTML = `<div class="award-notice"><strong>${E(petName())}</strong><p>${E(message)}</p></div>`;
   el.hidden = false;
   praiseTimer = setTimeout(() => {
     el.hidden = true;
@@ -2599,8 +2603,20 @@ function petSettings() {
 
 function onExtra(a, id, b, e) {
   switch (a) {
+    case 'recipeCover':
+      if (draft && !T) coverPicker();
+      return true;
+    case 'recipeCoverChoose':
+      applyRecipeCover(id);
+      return true;
+    case 'recipeCoverPhoto':
+      $('recipe-photo')?.click();
+      return true;
     case 'season':
-      if (!T) go('season');
+      if (!T) {
+        if (seasonPhase() === 'upcoming') toast('«Ёлка на кухне». ' + seasonTime());
+        else go('season');
+      }
       return true;
     case 'seasonPick':
       if (!T && seasonOpen() && !S.holiday.unlocked) pickSeason();
