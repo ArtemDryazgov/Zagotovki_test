@@ -1901,28 +1901,32 @@ guideLayer.hidden = true;
 document.body.append(guideLayer);
 const SCREEN_INTRO_KEY=testKey('prep-screen-intros-v1');
 const screenIntros={
- home:'Здесь видно, что дальше: меню, покупки или готовка.',
- recipes:'Добавь сюда блюдо, которое любишь готовить впрок.',
- recipe:'Тут ингредиенты, шаги и заметки с прошлой готовки.',
- edit:'Запиши ингредиенты и шаги своего рецепта.',
- plan:'Собери меню на вечер. Из него получится список покупок.',
- cart:'Отмечай, что купил и что уже есть дома.',
- cookList:'Выбери блюдо. К готовке можно вернуться позже.',
- cook:'Готовь по шагам. Готовые порции можно заморозить.',
- freezer:'Нажми на пакет, чтобы достать заготовку.',
- stats:'Здесь видно, сколько блюд ты приготовил и заморозил.',
- achievements:'Здесь твои медали и ближайшие награды.',
- season:'Здесь сезонные рецепты, задания и награды.'
+ home:'Это главная. Здесь план на сегодня и следующий шаг.',
+ recipes:'Это рецепты. Добавь своё блюдо или выбери готовый рецепт.',
+ recipe:'Это рецепт. Добавь блюдо в меню или начни готовить.',
+ edit:'Это редактор рецепта. Запиши ингредиенты и шаги.',
+ plan:'Это меню. Добавь блюда на вечер и собери список покупок.',
+ cart:'Это список покупок. Отмечай, что купил и что уже есть.',
+ cookList:'Это очередь готовки. Выбери блюдо из меню.',
+ cook:'Здесь готовим по шагам. В конце можно заморозить порции.',
+ freezer:'Это морозилка. Нажми на пакет, чтобы достать порцию.',
+ stats:'Это профиль. Здесь твоя статистика и достижения.',
+ achievements:'Это Зал славы. Здесь видно, как получить медали.'
 };
 const seenScreenIntros=readLocal(SCREEN_INTRO_KEY);
 let screenIntroSeen=Array.isArray(seenScreenIntros)?new Set(seenScreenIntros.filter(k=>Object.hasOwn(screenIntros,k))):null;
-let introView=null;
+let introView=null, introTailView=null;
 function dismissScreenIntro() {
   if (!introView) return;
-  const y=A.scrollTop;
   introView=null;
   renderScreenIntro();
-  if (y) window.scrollTo(0,y);
+}
+function updateIntroSpace() {
+  if (introTailView!==V) A.classList.remove('intro-scroll-space');
+  else if (!introView && !scrollY && !A.querySelector('.inv-scroll74')?.scrollTop) {
+    introTailView=null;
+    A.classList.remove('intro-scroll-space');
+  }
 }
 function renderScreenIntro() {
   const available=!!screenIntroSeen && prefs.started && petOk(prefs.pet) && prefs.talk!==false;
@@ -1933,21 +1937,24 @@ function renderScreenIntro() {
     writeLocal(SCREEN_INTRO_KEY,[...screenIntroSeen]);
   }
   guideLayer.hidden=!introView || D.open;
-  guideLayer.classList.toggle('start-guide',!!introView);
+  guideLayer.classList.toggle('screen-intro-guide',!!introView);
   document.body.classList.toggle('screen-intro',!!introView);
+  if (introView) {
+    introTailView=V;
+    A.classList.add('intro-scroll-space');
+  } else updateIntroSpace();
   if (!introView || D.open) return;
-  positionStartGuide();
-  const skin=currentPetSkin(), stamp=[V,prefs.pet,skin].join('|');
+  const skin=currentPetSkin(), message=V==='freezer'&&!Object.values(S.stock).some(x=>x.n>0)
+    ? 'Это морозилка. Добавь сюда первую заготовку.'
+    : screenIntros[V];
+  const stamp=[V,prefs.pet,skin,message].join('|');
   if (guideLayer.dataset.intro===stamp) return;
   guideLayer.dataset.intro=stamp;
-  const message=V==='freezer'&&!Object.values(S.stock).some(x=>x.n>0)
-    ? 'Здесь будут твои запасы. Можешь добавить первую заготовку.'
-    : V==='season'&&seasonPhase()==='upcoming'
-      ? 'Здесь видно, когда начнётся событие.'
-      : screenIntros[V];
-  const close=B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','closeScreenIntro','quiet guide-close','','aria-label="Закрыть подсказку"');
-  guideLayer.innerHTML=`<div class="guide-reserved with-pet"><div class="guide-pet">${studioPet(prefs.pet,'talk',skin)}</div><div class="game-bubble">${close}<div class="guide-message"><p class="game-line" role="status">${E(message)}</p></div></div></div>`;
+  const close=B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','closeScreenIntro','quiet intro-close','','aria-label="Закрыть подсказку"');
+  guideLayer.innerHTML=`<div class="intro-pet">${studioPet(prefs.pet,'talk',skin)}</div><div class="intro-bubble">${close}<p role="status">${E(message)}</p></div>`;
 }
+addEventListener('scroll',updateIntroSpace,{passive:true});
+A.addEventListener('scroll',updateIntroSpace,{passive:true,capture:true});
 
 const intro = [['home', 'Начнём с твоего блюда. Нажми «Открыть рецепты».', '.kitchen-hero [data-a=recipes]']];
 function trainingStart() {

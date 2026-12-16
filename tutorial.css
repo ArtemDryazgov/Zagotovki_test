@@ -1,29 +1,29 @@
 /* The tutorial has three real layout regions. No overlay on the scrollable app. */
-body:is(.training-active,.screen-intro) {
+body.training-active {
   height:var(--guide-viewport,100dvh); min-height:0;
   display:grid; grid-template-areas:"guide-app" "guide-dialog" "guide-nav";
   grid-template-rows:minmax(0,1fr) var(--guide-height,140px) calc(var(--guide-nav,78px) + env(safe-area-inset-bottom));
   overflow:hidden;
 }
 /* Don't reserve a phantom tab bar on detail/editor screens. */
-body:is(.training-active,.screen-intro):has(#nav[hidden]) {
+body.training-active:has(#nav[hidden]) {
   grid-template-rows:minmax(0,1fr) var(--guide-height,140px) calc(8px + env(safe-area-inset-bottom));
 }
-body:is(.training-active,.screen-intro) #app {
+body.training-active #app {
   grid-area:guide-app; min-height:0; height:100%; width:100%; margin-block:0; overflow:auto;
   padding-bottom:16px; overscroll-behavior:contain;
 }
-body:is(.training-active,.screen-intro) #app {scroll-padding-top:calc(58px + env(safe-area-inset-top));}
-body:is(.training-active,.screen-intro) #app > header {
+body.training-active #app {scroll-padding-top:calc(58px + env(safe-area-inset-top));}
+body.training-active #app > header {
   position:sticky;top:env(safe-area-inset-top);z-index:3;
   background:#fcf5ee;
   box-shadow:0 calc(-8px - env(safe-area-inset-top)) 0 0 #fcf5ee;
 }
-body:is(.training-active,.screen-intro) #nav:not([hidden]) {
+body.training-active #nav:not([hidden]) {
   grid-area:guide-nav; position:relative; inset:auto; align-self:start; justify-self:center;
   transform:none; margin:4px auto 0;
 }
-body:is(.training-active,.screen-intro) #game-guide.start-guide {
+body.training-active #game-guide.start-guide {
   grid-area:guide-dialog; position:relative; inset:auto; transform:none; z-index:1;
   width:100%; height:100%; min-width:0; max-width:540px;
   justify-self:center; padding:6px 12px; box-sizing:border-box;
@@ -92,11 +92,68 @@ dialog.welcome .pet-option .studio-pet {height:clamp(52px,21vw,100px);width:100%
 dialog.welcome .pet-option small {font-size:.7rem;overflow-wrap:anywhere;}
 /* Keep the first action and the tab labels in view together on small phones. */
 @media(max-width:370px) {
-  body:is(.training-active,.screen-intro) #app[data-view=recipes] > header {margin-bottom:9px}
-  body:is(.training-active,.screen-intro) #app[data-view=recipes] .studio-tabs {margin-bottom:7px}
-  body:is(.training-active,.screen-intro) #app[data-view=recipes] .recipe-filters {gap:5px;margin-bottom:7px}
-  body:is(.training-active,.screen-intro) #app[data-view=recipes] #recipeResults .empty-note {margin:0 0 7px;padding:12px}
+  body.training-active #app[data-view=recipes] > header {margin-bottom:9px}
+  body.training-active #app[data-view=recipes] .studio-tabs {margin-bottom:7px}
+  body.training-active #app[data-view=recipes] .recipe-filters {gap:5px;margin-bottom:7px}
+  body.training-active #app[data-view=recipes] #recipeResults .empty-note {margin:0 0 7px;padding:12px}
 }
-body.studio-mode.screen-intro #app[data-view=freezer] {
-  height:100%;padding-bottom:8px;
+/* First-visit tips float on the live screen, not in a reserved panel. */
+body.studio-mode {
+  --intro-figure:clamp(120px,34vw,148px);
+  --intro-bottom:calc(10px + env(safe-area-inset-bottom));
+}
+body:has(#nav:not([hidden])) {
+  --intro-bottom:calc(76px + env(safe-area-inset-bottom));
+}
+#game-guide.screen-intro-guide {
+  position:fixed;inset:auto auto var(--intro-bottom) 50%;
+  z-index:4;transform:translateX(-50%);
+  display:grid;grid-template-columns:clamp(79px,29vw,133px) minmax(0,1fr);
+  align-items:start;gap:12px;width:min(calc(100% - 24px),520px);height:var(--intro-figure);
+  background:none;box-shadow:none;padding:0;pointer-events:none;
+}
+body:has(#app[data-view=freezer]) #game-guide.screen-intro-guide {
+  bottom:calc(var(--intro-bottom) + 60px);
+}
+#game-guide.screen-intro-guide .intro-pet {
+  height:var(--intro-figure);min-width:0;
+}
+#game-guide.screen-intro-guide .intro-pet .studio-pet {
+  display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;
+  filter:drop-shadow(0 3px 4px #542a2428);
+}
+#game-guide.screen-intro-guide .intro-bubble {
+  --speech-paper:#fff7ee;
+  position:relative;min-width:0;margin:16px 0 0;
+  padding:12px 38px 12px 12px;
+  background:var(--speech-paper);color:#38152a;
+  border-radius:17px;box-shadow:0 6px 13px #48252d35;
+}
+#game-guide.screen-intro-guide .intro-bubble::before {
+  content:'';position:absolute;top:15px;left:-10px;width:11px;height:16px;
+  background:var(--speech-paper);clip-path:polygon(100% 0,0 52%,100% 100%);
+}
+#game-guide.screen-intro-guide .intro-bubble p {
+  margin:0;font-size:clamp(.875rem,3.8vw,1.02rem);font-weight:650;
+  line-height:1.28;overflow-wrap:break-word;
+}
+#game-guide.screen-intro-guide .intro-close {
+  position:absolute;right:0;top:0;width:38px;min-width:38px;height:40px;
+  display:grid;place-items:center;padding:0;background:transparent;
+  border:0;color:#7a5665;pointer-events:auto;
+}
+#game-guide.screen-intro-guide .intro-close svg {width:17px;height:17px}
+body:has(#app :is(input,textarea,[contenteditable=true]):focus) #game-guide.screen-intro-guide {
+  visibility:hidden;
+}
+@media (max-height:430px) {
+  #game-guide.screen-intro-guide {display:none;}
+}
+/* Reserve scroll travel, not viewport height. Leave the space until the
+   user scrolls back up or navigates, so dismissal never snaps the page. */
+body.studio-mode #app.intro-scroll-space:not([data-view=freezer]) {
+  padding-bottom:calc(var(--intro-bottom) + var(--intro-figure) + 30px);
+}
+#app.intro-scroll-space[data-view=freezer] .inv-scroll74:has(.inv-pouch74) {
+  padding-bottom:calc(var(--intro-figure) + 22px);
 }
