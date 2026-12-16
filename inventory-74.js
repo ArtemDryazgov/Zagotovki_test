@@ -12,8 +12,7 @@ function freezer74(){
  const row=slots.slice(j*4,j*4+4);
  return `<div class="inv-shelf74">${row.map(x=>B(`<span class="inv-pouch-copy74"><strong>${E(x.name)}</strong><small>${x.date&&dateOK(x.date)?E(invDate74.format(new Date(x.date+'T00:00:00Z'))):'Без даты'}</small></span>`,T?'stock':'pouch74','inv-pouch74',T?x.id:invToken74(x.id,x.i),`aria-label="${E(x.name+', '+(x.date?dateLabel(x.date):'без даты')+', '+portionsLabel(x.n))}"`)).join('')}</div>`;
  }).join('');
- const guide=!T&&!count&&typeof showGuides==='function'&&showGuides()?studioTile('Как охладить и разложить','Шпаргалка','blue','studioGuide','chill'):'';
- return H('Морозилка','',kitchenMenuButton())+`<div class="inv-fixed74"><div class="inv-summary74"><strong>${count?portionsLabel(count):'Пока пусто'}</strong><span>В морозилке</span></div>${act('+ Добавить заготовку','stockAdd')}</div><div class="inv-scroll74" tabindex="0" aria-label="Полки морозилки">${!count?'<p class="inv-empty74">Добавь первую заготовку</p>':''}${shelves}${guide}</div>`;
+ return H('Морозилка','',kitchenMenuButton())+`<div class="inv-fixed74"><div class="inv-summary74"><strong>${count?portionsLabel(count):'Пока пусто'}</strong><span>В морозилке</span></div>${act('+ Добавить заготовку','stockAdd')}</div><div class="inv-scroll74" tabindex="0" aria-label="Полки морозилки">${!count?'<p class="inv-empty74">Добавь первую заготовку</p>':''}${shelves}</div>`;
 }
 function invSend74(q,mode,n){
  const sc=A.querySelector('.inv-scroll74'),top=sc?.scrollTop||0,undoStock=q.x,earned=mode==='take'&&treeEarn('take');

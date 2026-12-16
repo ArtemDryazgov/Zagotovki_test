@@ -1,7 +1,7 @@
 'use strict';
 // Версия кэша. Должна совпадать с версией в version.js: браузер замечает
 // обновление service worker только по изменению этого файла.
-const VERSION = '7.4.0';
+const VERSION = '7.4.1';
 const prefix = 'zagotovki:' + self.registration.scope + ':';
 const current = prefix + VERSION;
 const files = [
@@ -69,14 +69,17 @@ const files = [
   "./assets/art/guide-freezer.webp",
   "./assets/art/notebook.webp",
   "./assets/art/pet-cap-base.webp",
+  "./assets/art/pet-cap-talk.webp",
   "./assets/art/pet-cap-chef.webp",
   "./assets/art/pet-cap-scarf.webp",
   "./assets/art/pet-cap-winter.webp",
   "./assets/art/pet-panda-base.webp",
+  "./assets/art/pet-panda-talk.webp",
   "./assets/art/pet-panda-chef.webp",
   "./assets/art/pet-panda-scarf.webp",
   "./assets/art/pet-panda-winter.webp",
   "./assets/art/pet-peng-base.webp",
+  "./assets/art/pet-peng-talk.webp",
   "./assets/art/pet-peng-chef.webp",
   "./assets/art/pet-peng-scarf.webp",
   "./assets/art/pet-peng-winter.webp",

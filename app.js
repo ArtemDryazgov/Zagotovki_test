@@ -183,7 +183,7 @@ function go(v, id = '', c = 'solo', replace = false) {
     { duration: still ? 0 : 155, easing: 'ease-out' }
   );
   scrollTo(0, 0);
-  if (T) A.scrollTop = 0;
+  if (T || document.body.classList.contains('screen-intro')) A.scrollTop = 0;
 }
 history.replaceState({ v: V, id: I, c: C, training: false }, '');
 onpopstate = (e) => {
@@ -230,6 +230,7 @@ function sheet(title, html, cls = '') {
   if (!D.open) D.showModal();
   D.scrollTop = 0;
   if (T) renderGuide();
+  else if (document.body.classList.contains('screen-intro')) guideLayer.hidden=true;
 }
 function fitSheet() {
   const v = window.visualViewport,
@@ -1839,7 +1840,7 @@ function choose(change) {
       )
       .join(
         ''
-      )}</div>${change ? act('Сохранить', 'savePet') : act('Пройти обучение', 'firstGuide') + act('Пропустить обучение', 'skipGuide', 'soft')}${act('Без помощника', 'noPet', 'quiet')}`,
+      )}</div>${change ? act('Сохранить', 'savePet') : act('Продолжить', 'welcomeContinue')}${act('Без помощника', 'noPet', 'quiet')}`,
     change ? '' : 'welcome'
   );
   petButtons();
@@ -1847,10 +1848,11 @@ function choose(change) {
 function petButtons() {
   for (const b of D.querySelectorAll('.pet-option'))
     b.setAttribute('aria-pressed', String(b.dataset.id === selected));
-  for (const b of D.querySelectorAll('[data-a=firstGuide],[data-a=skipGuide],[data-a=savePet]'))
+  for (const b of D.querySelectorAll('[data-a=welcomeContinue],[data-a=savePet]'))
     b.disabled = !selected;
 }
 function storePrefs(pet) {
+  if (!prefs.started && !hadPreviousUse) { screenIntroSeen=new Set(); writeLocal(SCREEN_INTRO_KEY,[]); }
   prefs = { ...prefs, started: true, pet };
   writeLocal(PK, prefs);
 }
@@ -1864,17 +1866,9 @@ const settingRow = (label, a) =>
     'setting-row'
   );
 function settings() {
-  if (T) {
-    sheet(
-      'Пробное обучение',
-      `<div class="setting-group">${settingRow('Продолжить', 'close')}${settingRow('Выйти без сохранения', 'leaveGuide')}</div>`
-    );
-    return;
-  }
-
   sheet(
     'Настройки',
-    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Отображение</h3><div class="setting-group">${displaySwitch('Показывать готовые планы','showPlans',showPlans())}${displaySwitch('Показывать шпаргалки','showGuides',showGuides())}</div><h3>Данные</h3><div class="setting-group">${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
+    `<h3>Отображение</h3><div class="setting-group">${displaySwitch('Показывать готовые планы','showPlans',showPlans())}${displaySwitch('Показывать шпаргалки','showGuides',showGuides())}</div><h3>Данные</h3><div class="setting-group">${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
   );
 }
 function tutorialEnd() {
@@ -1911,7 +1905,56 @@ guideLayer.id = 'game-guide';
 guideLayer.setAttribute('aria-label', 'Помощник');
 guideLayer.hidden = true;
 document.body.append(guideLayer);
-const intro = [['home', 'Здесь можно приготовить блюда впрок: от рецепта до порций в морозилке.', '.kitchen-hero [data-a=recipes]']];
+const SCREEN_INTRO_KEY=testKey('prep-screen-intros-v1');
+const screenIntros={
+ home:'Здесь видно, что дальше: меню, покупки или готовка.',
+ recipes:'Добавь сюда блюдо, которое любишь готовить впрок.',
+ recipe:'Тут ингредиенты, шаги и заметки с прошлой готовки.',
+ edit:'Запиши ингредиенты и шаги своего рецепта.',
+ plan:'Собери меню на вечер. Из него получится список покупок.',
+ cart:'Отмечай, что купил и что уже есть дома.',
+ cookList:'Выбери блюдо. К готовке можно вернуться позже.',
+ cook:'Готовь по шагам. Готовые порции можно заморозить.',
+ freezer:'Нажми на пакет, чтобы достать заготовку.',
+ stats:'Здесь видно, сколько блюд ты приготовил и заморозил.',
+ achievements:'Здесь твои медали и ближайшие награды.',
+ season:'Здесь сезонные рецепты, задания и награды.'
+};
+const seenScreenIntros=readLocal(SCREEN_INTRO_KEY);
+let screenIntroSeen=Array.isArray(seenScreenIntros)?new Set(seenScreenIntros.filter(k=>Object.hasOwn(screenIntros,k))):null;
+let introView=null;
+function dismissScreenIntro() {
+  if (!introView) return;
+  const y=A.scrollTop;
+  introView=null;
+  renderScreenIntro();
+  if (y) window.scrollTo(0,y);
+}
+function renderScreenIntro() {
+  const available=!!screenIntroSeen && prefs.started && petOk(prefs.pet) && prefs.talk!==false;
+  if (!available || introView!==V) introView=null;
+  if (available && !D.open && !introView && Object.hasOwn(screenIntros,V) && !screenIntroSeen.has(V)) {
+    introView=V;
+    screenIntroSeen.add(V);
+    writeLocal(SCREEN_INTRO_KEY,[...screenIntroSeen]);
+  }
+  guideLayer.hidden=!introView || D.open;
+  guideLayer.classList.toggle('start-guide',!!introView);
+  document.body.classList.toggle('screen-intro',!!introView);
+  if (!introView || D.open) return;
+  positionStartGuide();
+  if (guideLayer.dataset.intro===V+'|'+prefs.pet) return;
+  guideLayer.dataset.intro=V+'|'+prefs.pet;
+  const message=V==='freezer'&&!Object.values(S.stock).some(x=>x.n>0)
+    ? 'Здесь будут твои запасы. Можешь добавить первую заготовку.'
+    : V==='season'&&seasonPhase()==='upcoming'
+      ? 'Здесь видно, когда начнётся событие.'
+      : screenIntros[V];
+  const close=B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','closeScreenIntro','quiet guide-close','','aria-label="Закрыть подсказку"');
+  guideLayer.innerHTML=`<div class="guide-reserved with-pet"><div class="guide-pet">${studioPet(prefs.pet,'talk')}</div><div class="game-bubble">${close}<div class="guide-message"><p class="game-line" role="status">${E(message)}</p></div></div></div>`;
+}
+
+const intro = [['home', 'Начнём с твоего блюда. Нажми «Открыть рецепты».', '.kitchen-hero [data-a=recipes]']];
 function trainingStart() {
   guideQuery = guideCategory = '';
   $('pet-status').hidden = true;
@@ -2040,6 +2083,7 @@ function tutorialPurchase() {
   return null;
 }
 function renderGuide({ reveal = true } = {}) {
+  if (!T && !updateTourOrigin) { renderScreenIntro(); return; }
   document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));
   guideLayer.hidden = !T || D.open;
   document.body.classList.toggle('training-active', !!T);
@@ -2092,7 +2136,16 @@ function renderGuide({ reveal = true } = {}) {
   }
   guideLayer.dataset.jump = jump;
   const hasPet=petOk(T.pet);
-  guideLayer.innerHTML=`<div class="guide-reserved${hasPet?' with-pet':''}">${hasPet?`<div class="guide-pet">${studioPet(T.pet,'peek')}</div>`:''}<div class="game-bubble"><div class="game-meta"><strong>${hasPet?E(pets[T.pet][0]):'Обучение'}</strong>${B('×','leaveGuide','quiet guide-icon-button','','aria-label="Выйти из обучения"')}</div><div class="guide-message"><p class="game-line" role="status">${E(msg)}</p></div><div class="update-tour-controls">${next?B('Далее','guideNext','quiet game-jump'):''}${jump?B({plan:'В меню',recipes:'В рецепты',recipe:'К рецепту'}[jump],jump,'quiet game-jump',jumpId):''}</div></div></div>`;
+  const closeGuide=B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>','leaveGuide','quiet guide-close','','aria-label="Выйти из обучения"');
+  guideLayer.innerHTML=`
+    <div class="guide-reserved${hasPet?' with-pet':''}">
+      ${hasPet?`<div class="guide-pet">${studioPet(T.pet,'talk')}</div>`:''}
+      <div class="game-bubble">
+        ${closeGuide}
+        <div class="guide-message"><p class="game-line" role="status">${E(msg)}</p></div>
+        <div class="update-tour-controls">${next?B('Далее','guideNext','quiet game-jump'):''}${jump?B({plan:'В меню',recipes:'В рецепты',recipe:'К рецепту'}[jump],jump,'quiet game-jump',jumpId):''}</div>
+      </div>
+    </div>`;
   target?.classList.add('guide-target');
   positionStartGuide();
   if (reveal && target && A.contains(target))
@@ -2473,15 +2526,17 @@ function onExtra(a, id, b, e) {
         petButtons();
       }
       return true;
+    case 'welcomeContinue':
     case 'savePet':
-    case 'skipGuide':
-    case 'firstGuide':
       if (selected) {
         storePrefs(selected);
-        if (a === 'firstGuide') trainingStart();
-        else if (a === 'skipGuide') { D.close(); go('home', '', 'solo', true); }
-        else openAfterName('home');
+        D.close();
+        if (a==='welcomeContinue') go('home', '', 'solo', true);
+        else render();
       }
+      return true;
+    case 'closeScreenIntro':
+      dismissScreenIntro();
       return true;
     case 'noPet':
       $('pet-status').hidden = true;
@@ -2491,7 +2546,7 @@ function onExtra(a, id, b, e) {
       return true;
     case 'toggleTalk':
       prefs.talk = prefs.talk === false;
-      if (!prefs.talk) $('pet-status').hidden = true;
+      if (!prefs.talk) { $('pet-status').hidden = true; dismissScreenIntro(); }
       writeLocal(PK, prefs);
       b.setAttribute('aria-checked', String(prefs.talk));
       return true;
@@ -2500,9 +2555,6 @@ function onExtra(a, id, b, e) {
       return true;
     case 'guideResult':
       if (T?.stage === 5) tutorialEnd();
-      return true;
-    case 'startGuide':
-      if (!T) trainingStart();
       return true;
     case 'showUpdateTour':
       if (!T) showUpdateTour(0);
@@ -2680,7 +2732,8 @@ function positionStartGuide() {
   const vv = window.visualViewport;
   const h = Math.round(vv?.height || innerHeight);
   document.body.style.setProperty('--guide-viewport',h+'px');
-  document.body.style.setProperty('--guide-height', Math.min(202, Math.max(h < 490 ? 74 : 112, Math.round(h*.25)))+'px');
+  document.body.style.setProperty('--guide-height', (h<490 ? Math.max(70,Math.round(h*.25)) : Math.min(220,Math.max(138,Math.round(h*.28))))+'px');
+  document.body.classList.toggle('guide-short',h<490);
   document.body.style.setProperty('--guide-nav', (h<490?66:78)+'px');
 }
 function positionUpdateTour() {
@@ -2760,6 +2813,7 @@ addEventListener('popstate', () => {
   if (updateTourOrigin) closeUpdateTour(false);
 });
 addEventListener('keydown', (e) => {
+  if (e.key==='Escape' && introView && !D.open) dismissScreenIntro();
   if (updateTourOrigin && e.key === 'Escape') {
     e.preventDefault();
     closeUpdateTour();
@@ -2782,14 +2836,11 @@ D.addEventListener('close', () => {
 initAwards(S);
 initSeason(S);
 if (readLocal(K)) writeLocal(K, S);
-resume();
+// Legacy practice sessions are not resumed after retiring the tutorial.
 autoBackup();
 history.replaceState({ v: V, id: I, c: C, training: !!T }, '');
 render();
 if (!prefs.started) choose(false);
-else if (!cleanUserName(prefs.userName)) profileEditor('home');
-else if (T && T.stage >= 4 && T.result) tutorialEnd();
-else maybeShowUpdateTour();
 
 // Обновления: новая версия скачивается в фоне, но не подменяет открытое
 // приложение. Пользователь видит баннер и обновляется по своему выбору.
