@@ -136,7 +136,7 @@ function studioGuideTiles() {
 }
 function studioLibrary() {
   return `<section class="studio-library"><div class="studio-intro studio-peach"><div><small>КНИГА РЕЦЕПТОВ</small><h2>Подборки</h2><p>Открой рецепт и сохрани только то, что хочется приготовить.</p></div>${artAsset('notebook')?artImage(artAsset('notebook'),'dish-art recipe-cover-picture'):dishArt('starter','Кулинарная книга',-1)}</div>
-  <div class="studio-grid">${Object.entries(studioRecipes).filter(([k])=>!hiddenStudioRecipes.has(k)).map(([k,d]) => studioTile(d.name,d.yield,d.hue,'studioRecipe',k,dishArt(k,d.name,d.art))).join('')}</div><h2>Готовые планы</h2>${studioPlanTiles()}</section>`;
+  <div class="studio-grid">${Object.entries(studioRecipes).filter(([k])=>!hiddenStudioRecipes.has(k)).map(([k,d]) => studioTile(d.name,d.yield,d.hue,'studioRecipe',k,dishArt(k,d.name,d.art))).join('')}</div>${showPlans()?'<h2>Готовые планы</h2>'+studioPlanTiles():''}</section>`;
 }
 function studioRecipeSheet(k) {
   const d = ownStudio(studioRecipes,k);
@@ -192,7 +192,7 @@ function studioGuideSheet(k) {
   if (g) sheet(g.name,`<ol class="studio-guide-steps">${g.steps.map(step=>`<li>${E(step)}</li>`).join('')}</ol>`);
 }
 function studioHomeTail(events) {
-  return `${events}<section class="studio-home-content home-plans" aria-labelledby="home-plans-title"><h2 id="home-plans-title">Готовые планы</h2>${studioPlanTiles()}</section><section class="studio-home-content home-guides" aria-labelledby="home-guides-title"><h2 id="home-guides-title">Шпаргалки</h2>${studioGuideTiles()}</section>
+  return `${events}${showPlans()?`<section class="studio-home-content home-plans" aria-labelledby="home-plans-title"><h2 id="home-plans-title">Готовые планы</h2>${studioPlanTiles()}</section>`:''}${showGuides()?`<section class="studio-home-content home-guides" aria-labelledby="home-guides-title"><h2 id="home-guides-title">Шпаргалки</h2>${studioGuideTiles()}</section>`:''}
   ${String(location.pathname).split('/').filter(Boolean)[0]?.toLowerCase()==='zagotovki_test' && !S.recipes.length ? '<p class="studio-isolation">У тестовой версии отдельные данные. Если нужны старые рецепты, восстанови свою JSON-копию через боковое меню.</p>' : ''}`;
 }
 function studioShoppingGroups(list) {

@@ -1,18 +1,46 @@
-/* Tutorial uses the live screens, with a separate non-blocking guide. */
-#game-guide.start-guide {
-  padding-top: calc(12px + env(safe-area-inset-top));
+/* The tutorial has three real layout regions. No overlay on the scrollable app. */
+body.training-active {
+  height:var(--guide-viewport,100dvh); min-height:0;
+  display:grid; grid-template-areas:"guide-app" "guide-dialog" "guide-nav";
+  grid-template-rows:minmax(0,1fr) var(--guide-height,140px) calc(var(--guide-nav,78px) + env(safe-area-inset-bottom));
+  overflow:hidden;
 }
+body.training-active #app {
+  grid-area:guide-app; min-height:0; height:100%; width:100%; margin-block:0; overflow:auto;
+  padding-bottom:16px; overscroll-behavior:contain;
+}
+body.training-active #nav:not([hidden]) {
+  grid-area:guide-nav; position:relative; inset:auto; align-self:start; justify-self:center;
+  transform:none; margin:4px auto 0;
+}
+body.training-active #game-guide.start-guide {
+  grid-area:guide-dialog; position:relative; inset:auto; transform:none; z-index:1;
+  width:100%; height:100%; min-width:0; max-width:540px;
+  justify-self:center; padding:6px 12px; box-sizing:border-box;
+}
+.guide-reserved {
+  width:100%; height:100%; min-height:0; display:grid;
+  grid-template-columns:minmax(0,1fr); align-items:center;
+}
+.guide-reserved.with-pet {grid-template-columns:clamp(72px,31%,154px) minmax(0,1fr); gap:8px;}
+.guide-pet {height:100%; min-height:0; display:grid; place-items:end center;}
+.guide-pet .studio-pet {width:100%; height:100%; max-height:100%; display:block; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 4px #542a242a);}
 #game-guide.start-guide .game-bubble {
-  max-height: min(250px, 42dvh);
-  overflow: auto;
-  overscroll-behavior: contain;
+  width:100%; min-width:0; max-height:100%; overflow:auto; overscroll-behavior:contain;
+  margin:0; padding:8px 11px; border-radius:17px;
 }
-#game-guide.start-guide.guide-keyboard { visibility: hidden; }
-#game-guide.start-guide .game-meta { margin-bottom: 4px; }
-#game-guide.start-guide .game-line { font-size: .92rem; }
-#game-guide.start-guide .guide-reply-row > .avatar { width: 42px; height: 42px; }
-#game-guide.start-guide .update-tour-controls:empty { display: none; }
-body.training-active #app { padding-bottom: calc(335px + env(safe-area-inset-bottom)); }
-body.training-active #app :is(header, #recipeSearch, [data-a="cartItem"]) {
-  scroll-margin-top: calc(12px + env(safe-area-inset-top));
-}
+#game-guide.start-guide .game-meta {margin:0 0 2px;}
+#game-guide.start-guide .game-meta strong {font-size:.875rem;}
+#game-guide.start-guide .game-line {font-size:.875rem; overflow-wrap:anywhere; margin:0;}
+#game-guide.start-guide .update-tour-controls {margin-top:4px; flex-wrap:wrap;}
+#game-guide.start-guide .update-tour-controls:empty {display:none;}
+#game-guide.start-guide .guide-icon-button {min-width:36px; width:36px; min-height:36px; font-size:1.2rem;}
+.studio-mode .recipe-editor-steps .editor-step textarea {border-color:transparent; background:transparent; box-shadow:none;}
+.studio-mode .recipe-editor-steps .editor-step textarea:focus {outline:2px solid #6b3652; outline-offset:-2px;}
+dialog.welcome #sheet-title {font-size:clamp(1.7rem,8vw,2.4rem);white-space:nowrap;letter-spacing:-.03em;}
+dialog.welcome .welcome-purpose {margin:4px 0 8px;line-height:1.35;}
+dialog.welcome .pet-invite {margin:5px 0;}
+dialog.welcome .pet-options {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+dialog.welcome .pet-option {padding:4px;min-width:0;}
+dialog.welcome .pet-option .studio-pet {height:clamp(52px,21vw,100px);width:100%;object-fit:contain;}
+dialog.welcome .pet-option small {font-size:.7rem;overflow-wrap:anywhere;}

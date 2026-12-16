@@ -47,3 +47,12 @@ body.studio-mode.season-page{background:radial-gradient(ellipse at 50% 5%,#31584
 .winter-detail a{color:inherit;text-decoration:underline}
 .studio-mode.season-page dialog.winter-sheet{background:#fff2da;color:#352019;--ink:#352019}
 .studio-mode.season-page dialog.winter-sheet .primary{background:#452638;color:#fff8df}
+
+/* The waiting room is its own event screen. No reward, recipes or task UI before launch. */
+.studio-mode .tree-cover.winter-preview-stage{min-height:0;aspect-ratio:1.55;background-size:cover;background-position:center 38%}
+.winter-preview-info{padding:clamp(16px,5vw,25px);text-align:center;background:#16352f;border:1px solid #e3b87280;border-radius:20px;display:grid;gap:8px;justify-items:center}
+.winter-preview-info p{margin:0}
+.winter-teaser{font-size:clamp(1.05rem,4.8vw,1.35rem);font-weight:750;line-height:1.32;text-wrap:balance}
+.winter-countdown-label{padding-top:7px;color:#ffe1a0;font-size:.88rem;font-weight:650}
+.winter-countdown{font-size:clamp(1.45rem,7vw,2.4rem);font-variant-numeric:tabular-nums;line-height:1.15;font-weight:850;white-space:nowrap;letter-spacing:.015em}
+.winter-preview-info time{font-size:.77rem;color:#f0e2c6}

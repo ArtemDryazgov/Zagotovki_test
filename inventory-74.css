@@ -1,0 +1,37 @@
+.studio-mode #app[data-view=freezer]{height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:calc(88px + env(safe-area-inset-bottom));gap:7px}
+#app[data-view=freezer]>header{flex:none;order:0;margin-bottom:0}
+.inv-fixed74{display:contents}
+.inv-summary74{flex:none;order:1;display:flex;justify-content:center;align-items:baseline;gap:6px;min-width:0;font-size:.88rem;color:#533249}
+.inv-summary74 strong{color:#36132b}
+.inv-fixed74>.action{flex:none;order:3;margin:0}
+.inv-scroll74{order:2;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;position:relative;padding:23px 10px 12px;border:6px ridge #b3cedd;border-radius:22px;box-shadow:inset 0 0 0 2px #cbdde8,inset 0 0 22px 4px #dceaf5,0 4px 11px #59728750;background:radial-gradient(ellipse at 50% 0%,#c7e4f6b0,transparent 58px),repeating-linear-gradient(110deg,#d9ebf615 0 1px,transparent 1px 5px),linear-gradient(100deg,#7594aa,#38617a 45%,#53758c 75%,#9fb5c5)}
+.inv-scroll74::before{content:'';position:absolute;top:6px;left:36%;width:28%;height:7px;background:#fff2d6;border-radius:0 0 7px 7px;box-shadow:0 0 15px 3px #fff0c888;pointer-events:none}
+.inv-shelf74{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:end;gap:5px;position:relative;min-height:115px;padding:8px 0 8px;margin-bottom:5px;border-bottom:7px solid #b5d3e2;border-radius:0 0 5px 5px;box-shadow:inset 0 -2px #fff8,0 3px 4px #152b3d77}
+.studio-mode .inv-pouch74{min-width:0;width:100%;height:clamp(84px,27vw,122px);display:grid;place-items:center;position:relative;padding:10px 3px 5px;border:1px solid #d5c9f8;border-radius:5px 5px 10px 10px;background:linear-gradient(180deg,#c5b7df 0 5px,#9e91ba 5px 6px,#d2c4ed 6px 9px,transparent 9px),radial-gradient(ellipse at 50% 34%,#ded0f5 0,#beaede 58%,#8d80ad);color:#291c36;box-shadow:inset 2px 0 4px #fff8,inset -2px 0 4px #57487040,0 3px 4px #19314d99}
+.inv-pouch74:focus-visible{outline:2px solid #ffe4af;outline-offset:1px}
+.inv-pouch-copy74{display:grid;min-width:0;width:100%;text-align:center;gap:2px;background:#f8eddf;padding:4px 2px;border-radius:6px}
+.inv-pouch-copy74 strong{font-size:clamp(.65rem,2.7vw,.88rem);line-height:1.13;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.inv-pouch-copy74 small{font-size:clamp(.61rem,2.45vw,.75rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inv-empty74{text-align:center;color:#fff4eb;margin:0 0 10px}
+.inv-stepper74{display:flex;gap:7px;align-items:center;margin:7px 0}
+.inv-stepper74 button{min-width:44px;background:#f4e3d8;border-radius:50px;font-size:1.2rem}
+.inv-stepper74 input{width:5.2rem;max-width:45%;text-align:center}
+.prof-name74{display:flex;align-items:center;gap:7px;margin:6px 0 16px}
+.prof-name74 input,.prof-name74 span{font-size:clamp(1.37rem,6.1vw,1.8rem);font-weight:700;max-width:calc(100% - 51px);color:#351127;overflow-wrap:anywhere}
+.prof-name74 input{width:min(78%,24rem);padding:4px 9px;border-radius:10px;height:auto}
+.prof-name74 button{width:44px;min-width:44px;padding:0;border-radius:50%;color:#a53618}
+.prof-name74 svg{width:25px;height:25px}
+.prof-section74 h2{font-size:1.53rem;margin:16px 0 9px}
+.prof-card74{position:relative;display:grid;overflow:hidden;isolation:isolate;border-radius:22px;padding:16px;min-height:110px;margin-bottom:11px;background:#d9ecf7}
+.prof-card74>div{display:grid;align-content:center;z-index:1;min-width:0;width:61%;gap:3px}
+.prof-card74 strong{font-size:clamp(1.3rem,6.1vw,2.05rem);line-height:1.1}
+.prof-card74 span{line-height:1.2}
+.prof-card-image74{position:absolute;right:0;inset-block:0;width:49%;height:100%;object-fit:cover;mask-image:linear-gradient(90deg,transparent 0,#000 22%);z-index:0}
+.prof-award74{background:#edd7e8}
+.prof-card74 progress{width:90%;accent-color:#a93716;margin:5px 0}
+.prof-card74 button{justify-self:start;padding:0;color:#9e2910;text-align:left}
+.prof-rows74{list-style:none;padding:0 12px;margin:0;border:1px solid #eeddd1;border-radius:18px;background:#fff7ef}
+.prof-rows74 li{display:grid;grid-template-columns:27px minmax(0,1fr) max-content;gap:8px;align-items:center;min-height:47px;font-size:.95rem}
+.prof-rows74 li + li{border-top:1px solid #efdfd3}
+.prof-rows74 strong{font-size:1.12rem}
+.prof-icon74{font-size:1.22rem;color:#95536e}

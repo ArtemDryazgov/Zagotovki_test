@@ -162,8 +162,12 @@ function go(v, id = '', c = 'solo', replace = false) {
   V = v;
   I = id;
   C = c;
+  if (!T && v==='cook' && R(id) && !S.cooks[ck()]) {
+    S.cooks[ck()] = {marks:[],n:c==='plan' ? S.plan[id] || R(id).n : R(id).n};
+    save();
+  }
   advanceTour();
-  if (T?.stage === 0 && T.intro <= intro.length) {
+  if (T?.stage === 0) {
     T.view = V;
     save();
   }
@@ -173,12 +177,13 @@ function go(v, id = '', c = 'solo', replace = false) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   A.animate?.(
     [
-      { opacity: 0.7, transform: still ? 'none' : 'translateY(5px)' },
-      { opacity: 1, transform: 'none' }
+      { opacity: still ? 1 : 0.78 },
+      { opacity: 1 }
     ],
-    { duration: still ? 80 : 170, easing: 'ease-out' }
+    { duration: still ? 0 : 155, easing: 'ease-out' }
   );
   scrollTo(0, 0);
+  if (T) A.scrollTop = 0;
 }
 history.replaceState({ v: V, id: I, c: C, training: false }, '');
 onpopstate = (e) => {
@@ -194,7 +199,7 @@ onpopstate = (e) => {
   advanceTour();
   render();
   if (!prefs.started) choose(false);
-  else if (T?.stage === 5 && T.result) tutorialEnd();
+  else if (T && T.stage >= 4 && T.result) tutorialEnd();
 };
 let sheetTimer;
 function dismissSheet() {
@@ -342,18 +347,7 @@ function oldDishes() {
 }
 const pluralRu = new Intl.PluralRules('ru');
 const daysLabel = n => !n ? 'Заморожено сегодня' : `${n} ${{one:'день', few:'дня', many:'дней', other:'дня'}[pluralRu.select(n)]} в морозилке`;
-function freezer() {
-  const list=Object.entries(S.stock).sort(([,a],[,b]) =>
-    (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
-  const k = T?.pet || prefs.pet;
-  return H('Морозилка','',kitchenMenuButton())+
-    `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length?portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)):'Пока пусто'}</h2></div>${artAsset('freezer')?artImage(artAsset('freezer'),'dish-art recipe-cover-picture'):dishArt('freezer','Контейнер',9)}</div>`+
-    (list.length?`<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x])=>{
-      const first=oldestKnown(x);
-      return `<article class="freezer-card">${B(`<span class="freezer-food-icon">${dishArt(id,x.name,x.art)}</span><span class="grow"><strong>${E(x.name)}</strong><small>${portionsLabel(x.n)} · ${first ? dateLabel(first.date) : 'без даты'}</small></span>`,'stock','row freezer-stock-row',id)}${T?'':B('Достать 1 порцию','stockQuickTake','soft action',id)}</article>`;
-    }).join('')}</section>`:'<p class="empty-note">Добавь блюдо, дату и число порций. Можно и без рецепта.</p>')+
-    act('+ Добавить заготовку','stockAdd')+(!T&&!list.length?`<div class="freezer-guide-tile">${studioTile('Как охладить и разложить','Шпаргалка','blue','studioGuide','chill')}</div>`:'');
-}
+function freezer() { return freezer74(); }
 function cookProgress(done, total) {
   return `<div class="cook-progress"><progress value="${done}" max="${Math.max(1,total)}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`;
 }
@@ -421,7 +415,7 @@ function render() {
       (!T && studioTab === 'library' ? studioLibrary() : (
       `<div class="recipe-filters"><label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T ? guideQuery : recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label><label class="recipe-category-filter"><span class="visually-hidden">Фильтр по категории рецепта</span><select id="recipeCategory"><option value="">Все категории</option>${artNames.map((n, i) => `<option value="${i}" ${(T ? guideCategory : recipeCategory) === String(i) ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label></div>` +
       `<div id="recipeResults">${recipeResults()}</div>` +
-      act(S.recipes.length ? '+ Новый рецепт' : 'Добавить первый рецепт', 'new')));
+      act('+ Добавить рецепт', 'new')));
   }
   if (V === 'recipe' && r)
     out =
@@ -430,13 +424,12 @@ function render() {
       batchNote(r) +
       `<section class="recipe-detail-ingredients" aria-label="Ингредиенты"><h2>Ингредиенты</h2>${ingredients(r, r.n)}</section>` +
       (!T && ownStudio(studioRecipes,r.studioId) ? studioSource(studioRecipes[r.studioId]) : '') +
-      (T ? act('Начать готовку', 'solo') + act('Добавить в меню', 'toPlan', 'soft') :
-        act('Добавить в меню', 'toPlan') + act('Начать готовку', 'solo','soft'));
+      act('Добавить в меню', 'toPlan') + (!T ? act('Начать готовку', 'solo','soft') : '');
   if (V === 'edit' && draft) out = recipeEditorView();
   if (V === 'plan')
     out =
       H('Меню', '', kitchenMenuButton()) +
-      (`<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' '+({one:'блюдо',few:'блюда',many:'блюд'}[pluralRu.select(P().length)] || 'блюда')+' · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Собери меню'}</h2></div>${dishArt('menu','План',3)}</div>${!T && !P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}`) +
+      (`<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' '+({one:'блюдо',few:'блюда',many:'блюд'}[pluralRu.select(P().length)] || 'блюда')+' · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Собери меню'}</h2></div>${dishArt('menu','План',3)}</div>${!T && showPlans() && !P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}`) +
       P()
         .map(
           ([id, n]) =>
@@ -476,6 +469,7 @@ function render() {
   if (V === 'season' && !T) out = seasonView();
   if (V === 'freezer') out = freezer();
   if (V === 'achievements') out = achievements();
+  if (!N.hidden) N.style.setProperty('--nav-i', ['home','recipes','plan','freezer'].indexOf(V));
   N.dataset.active = V;
   A.dataset.view = V;
   document.body.classList.toggle('season-page', V === 'season' && !T);
@@ -661,7 +655,7 @@ function finish() {
     id = I,
     n = C === 'plan' ? S.cooks[ck()]?.n || S.plan[id] || r.n : r.n;
   if (T) {
-    sheet('Завершить готовку', `${speech('Блюдо готово. Давай уберём его в морозилку.', T.pet)}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, 1)}${dateField()}${submit('В морозилку')}</form>`);
+    sheet('Готово!', `<p>Сохрани одну пробную порцию.</p><form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, 1)}${dateField()}${submit('В морозилку')}</form>`);
     return;
   }
   const cover=dishArt(r.id,r.name,r.art);
@@ -888,7 +882,6 @@ document.addEventListener('click', (e) => {
       go('recipe', I);
       break;
     case 'new':
-      if (T?.stage === 0 && T.intro <= intro.length) break;
       draft =
         T?.stage === 0 && T.draft ? T.draft : { id: '', name: '', n: 1, lines: [], steps: [''] };
       go('edit');
@@ -1021,13 +1014,14 @@ document.addEventListener('click', (e) => {
       if (!x) break;
       const local = S.cartHome ??= {};
       const usual = S.usualHome ??= {};
+      const taught = T?.stage === 2 ? tutorialPurchase()?.item.k : null;
       if (a === 'cartUsual') {
         if (usual[x.i]) delete usual[x.i];
         else usual[x.i] = true;
         delete local[id];
       } else if (a === 'cartBought') {
         S.checks[id] = true;
-        if (T?.stage === 2) T.stage = 3;
+        if (T?.stage === 2 && (!taught || id === taught)) T.stage = 3;
         delete local[id];
       } else {
         delete S.checks[id];
@@ -1097,7 +1091,7 @@ document.addEventListener('click', (e) => {
         j = +id;
       if (x.marks.includes(j)) x.marks = x.marks.filter((i) => i !== j);
       else x.marks.push(j);
-      if (!x.marks.length) delete S.cooks[ck()];
+      if (!x.marks.length && T) delete S.cooks[ck()];
       save();
       const expanded = [...A.querySelectorAll('.prep-cooking details')].map(d=>d.open);
       render();
@@ -1152,7 +1146,8 @@ document.addEventListener('click', (e) => {
       if (!T && S.stock[id]) {
         if (D.open) D.close();
         go('freezer');
-        stock(id);
+        const i=stockBatches(S.stock[id]).findIndex(b=>b.date===oldestKnown(S.stock[id])?.date&&b.n>0);
+        if(i>=0) inventory74Sheet(invToken74(id,i)); else stock(id);
       }
       break;
     case 'studioTab':
@@ -1173,13 +1168,20 @@ document.addEventListener('click', (e) => {
       }
       break;
     case 'studioPlan':
-      if (!T) studioPlanSheet(id);
+      if (!T && showPlans()) studioPlanSheet(id);
       break;
     case 'studioGuide':
-      if (!T) studioGuideSheet(id);
+      if (!T && showGuides()) studioGuideSheet(id);
       break;
     case 'hallMedal':
       hallDetail(id);
+      break;
+    case 'showPlans':
+    case 'showGuides':
+      if (!T && D.open) {
+        const next={...prefs,[a]:prefs[a]===false};
+        if (setPetPrefs(next)) b.setAttribute('aria-checked', String(next[a]));
+      }
       break;
     case 'medalsResetStart':
       if (!T) sheet('Сбросить прогресс медалей?',`<p>Исчезнут медали и счётчики достижений. Рецепты, меню, морозилка, профиль, питомец, наряды и сезонное событие останутся.</p>${act('Продолжить','medalsResetConfirm','soft')}${act('Отмена','close','quiet')}`);
@@ -1204,8 +1206,7 @@ document.addEventListener('click', (e) => {
       break;
     case 'drawerSeason':
       D.close();
-      if (!T && seasonPhase()==='upcoming') toast('«Ёлка на кухне». ' + seasonTime());
-      else if (!T && seasonOpen()) go('season');
+      if (!T && seasonPhase()!=='ended') go('season');
       break;
     case 'drawerBackup':
       D.close();
@@ -1216,11 +1217,12 @@ document.addEventListener('click', (e) => {
       D.close();
       settings();
       break;
+    case 'saveHome':
     case 'resumeHome': {
       const split = id.indexOf(':');
       const mode = id.slice(0, split);
       const rid = id.slice(split + 1);
-      if (R(rid)) go('cook', rid, mode);
+      if (R(rid)) { go('cook', rid, mode); if(a==='saveHome') finish(); }
       break;
     }
     case 'stock':
@@ -1307,7 +1309,7 @@ document.addEventListener('input', (e) => {
   if (el.id === 'q') results();
   if (el.name === 'userName' && el.form?.id === 'profileNameForm') {
     const value=cleanUserName(el.value);
-    el.form.querySelector('button.primary').disabled = !value || (el.form.dataset.mode==='inline' && value===cleanUserName(prefs.userName));
+    el.form.querySelector('button.primary')?.toggleAttribute('disabled', !value || (el.form.dataset.mode==='inline' && value===cleanUserName(prefs.userName)));
     return;
   }
   if (el.id === 'recipeSearch') {
@@ -1377,6 +1379,7 @@ document.addEventListener('submit', (e) => {
     const updated = { ...prefs, userName: name };
     if (!writeLocal(PK, updated)) return;
     prefs = updated;
+    if (mode === 'inline74') { profile74Finish(f.elements.userName,name); toast('Имя сохранено'); return; }
     if (mode === 'learn') trainingStart();
     else if (mode === 'inline') {
       f.elements.userName.value = name;
@@ -1385,7 +1388,7 @@ document.addEventListener('submit', (e) => {
     } else {
       D.close();
       render();
-      if (T?.stage === 5 && T.result) tutorialEnd();
+      if (T && T.stage >= 4 && T.result) tutorialEnd();
     }
     return;
   }
@@ -1468,7 +1471,7 @@ document.addEventListener('submit', (e) => {
       delete T.draft;
       prune();
       save();
-      go('recipes', '', 'solo', true);
+      go('recipe', r.id, 'solo', true);
       return;
     }
     prune();
@@ -1528,6 +1531,7 @@ document.addEventListener('submit', (e) => {
         return;
       }
       T.stage = 4;
+      T.result = true;
     }
     if (finishing) {
       const note = d.get('lastNote');
@@ -1548,6 +1552,7 @@ document.addEventListener('submit', (e) => {
     fresh = k;
     D.close();
     go('freezer', '', 'solo', finishing);
+    if (T?.stage === 4 && T.result) tutorialEnd();
     return;
   }
   if (f.id === 'take' || f.id === 'stockEdit') {
@@ -1819,8 +1824,8 @@ A.addEventListener(
 function choose(change) {
   selected = petOk(prefs.pet) ? prefs.pet : '';
   sheet(
-    change ? 'Сменить помощника' : 'Хочешь, я помогу освоиться?',
-    `${change ? '' : '<p>Питомец покажет, как всё устроено, и поддержит во время готовки.</p><p class="pet-invite"><strong>Выбери своего помощника.</strong></p>'}<div class="pet-options">${Object.entries(
+    change ? 'Сменить помощника' : 'Готовь впрок',
+    `${change ? '' : '<p class="welcome-purpose">Приготовь любимые блюда за один вечер и заморозь порциями. Потом останется только разогреть.</p><p class="pet-invite"><strong>Выбери помощника</strong></p>'}<div class="pet-options">${Object.entries(
       pets
     )
       .map(([k, [n, a]]) =>
@@ -1849,6 +1854,9 @@ function storePrefs(pet) {
   prefs = { ...prefs, started: true, pet };
   writeLocal(PK, prefs);
 }
+const showPlans=()=>prefs.showPlans!==false;
+const showGuides=()=>prefs.showGuides!==false;
+const displaySwitch=(label,action,on)=>B('<span class="setting-label">'+E(label)+'</span><span class="switch" aria-hidden="true"></span>',action,'setting-row','','role="switch" aria-checked="'+on+'"');
 const settingRow = (label, a) =>
   B(
     `<span class="setting-label">${label}</span><span aria-hidden="true">›</span>`,
@@ -1866,23 +1874,13 @@ function settings() {
 
   sheet(
     'Настройки',
-    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Данные</h3><div class="setting-group">${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
+    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Отображение</h3><div class="setting-group">${displaySwitch('Показывать готовые планы','showPlans',showPlans())}${displaySwitch('Показывать шпаргалки','showGuides',showGuides())}</div><h3>Данные</h3><div class="setting-group">${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
   );
 }
 function tutorialEnd() {
   T.result = true;
   save();
-  let had = real.recipes.length || real.custom.length || Object.keys(real.stock).length;
-  sheet(
-    'Пробная готовка закончена!',
-    speech(
-      'Ты прошёл весь путь от рецепта до морозилки! Теперь можно начать со своих заготовок.',
-      T.pet
-    ) +
-      act('Оставить пробный рецепт', 'keepGuide') +
-      act(had ? 'Вернуться к моим данным' : 'Начать с пустого', 'discardGuide', 'soft'),
-    'tutorial-result'
-  );
+  sheet('Первая порция заморожена', '<p>На пробной кухне ты добавил рецепт, приготовил блюдо и сохранил порцию. Учебная заготовка не попадёт в твою морозилку.</p>' + act('Готово', 'discardGuide'), 'tutorial-result');
 }
 function leaveTraining(keep) {
   if (keep) {
@@ -1913,44 +1911,18 @@ guideLayer.id = 'game-guide';
 guideLayer.setAttribute('aria-label', 'Помощник');
 guideLayer.hidden = true;
 document.body.append(guideLayer);
-const intro = [
-  [
-    'home',
-    () => {
-      const name = cleanUserName(prefs.userName);
-      return `${name ? 'Рада знакомству, ' + name + '! ' : ''}Это главная. Профиль и питомец открываются по иконкам вверху.`;
-    },
-    '.kitchen-profile'
-  ],
-  ['home', 'Внизу — разделы приложения. Заглянем в рецепты?', 'nav'],
-  [
-    'recipes',
-    'Здесь будут твои рецепты — к ним можно вернуться в любой момент.',
-    'nav [data-a=recipes]'
-  ],
-  ['plan', 'В меню удобно собрать блюда, которые хочется приготовить.', ''],
-  [
-    'freezer',
-    'А здесь будут ждать готовые заготовки — достанешь их, когда понадобится.',
-    'main .studio-intro'
-  ]
-];
-const introNav = {
-  recipes: ['Открой «Рецепты».', 'В рецепты'],
-  plan: ['Открой «Меню».', 'В меню'],
-  freezer: ['Открой «Морозилку».', 'К морозилке']
-};
+const intro = [['home', 'Здесь можно приготовить блюда впрок: от рецепта до порций в морозилке.', '.kitchen-hero [data-a=recipes]']];
 function trainingStart() {
   guideQuery = guideCategory = '';
   $('pet-status').hidden = true;
   real = S;
   T = {
-    schema: 3,
+    schema: 4,
     id: '',
     stage: 0,
     intro: 0,
     gesture: 0,
-    pet: petOk(prefs.pet) ? prefs.pet : 'cap'
+    pet: petOk(prefs.pet) ? prefs.pet : ''
   };
   S = empty();
   draft = null;
@@ -1964,7 +1936,7 @@ function trainingStart() {
 }
 function resume() {
   let t = readLocal(TK);
-  if (t && t.schema !== 3) {
+  if (t && t.schema !== 4) {
     if (valid(t.data) && t.stage === 5) {
       real = S;
       let { data, ...rest } = t;
@@ -1988,16 +1960,14 @@ function resume() {
   T = rest;
   S = data;
   if (T.stage === 1 && S.plan[T.id]) V = 'plan';
+  else if (T.stage === 1) { V = 'recipe'; I = T.id; }
   if ([2, 3].includes(T.stage)) V = 'plan';
   if (T.stage >= 4) V = T.stage === 5 && T.result ? 'achievements' : 'freezer';
   if (T.stage === 0 && T.draft) {
     T.intro = intro.length + 1;
     draft = T.draft;
     V = 'edit';
-  } else if (T.stage === 0 && T.intro === intro.length) V = 'freezer';
-  else if (T.stage === 0 && intro[T.intro]) {
-    V = T.view === intro[T.intro][0] ? T.view : intro[T.intro][0];
-  }
+  } else if (T.stage === 0 && T.view === 'recipes') V = 'recipes';
 }
 function guideDraft() {
   if (T?.stage === 0 && V === 'edit') {
@@ -2050,285 +2020,83 @@ function gestureSeen(w, side) {
 }
 function advanceTour() {
   if (T?.stage === 0 && T.intro === intro.length && V === 'recipes') {
-    T.intro++;
     save();
   }
 }
 function guideNext() {
-  if (!T) return;
-  if (T.stage === 5 && V === 'home' && (T.homeTip ?? 0) < homeTips().length) {
-    T.homeTip = (T.homeTip ?? 0) + 1;
-    save();
-    renderGuide();
-    return;
-  }
-  if (T.stage === 1 && V === 'recipes' && !T.searchTip && !S.plan[T.id] && T.gesture === 0) {
-    T.searchTip = true;
-    guideQuery = guideCategory = '';
-    save();
-    render();
-    return;
-  }
-  if (T.stage === 0 && T.intro <= intro.length) {
-    if (intro[T.intro]?.[0] === V) {
-      T.intro++;
-      save();
-      renderGuide();
-    }
-    return;
-  }
-  if (T.stage === 0 && V === 'edit' && draft?.name.trim() && (T.editHint ?? 0) < 2) {
-    T.editHint = (T.editHint ?? 0) + 1;
-    save();
-    renderGuide();
-    return;
-  }
-  const key = lessonKey();
-  if (key) {
-    const n = T.lessons?.[key] ?? 0;
-    T.lessons = { ...T.lessons, [key]: n + 1 };
-    save();
-    renderGuide();
-    return;
-  }
-  if (T.stage === 1 && T.gesture === 1) {
-    T.gesture = 2;
-    swipeSet(guideCard(), '');
-    save();
-    renderGuide();
-  } else if (T.stage === 1 && T.gesture === 3) {
-    T.gesture = 4;
+  if (T?.stage === 2 && V === 'cart') {
+    T.lessons = { ...T.lessons, cart: 1 };
     save();
     renderGuide();
   }
 }
-function homeTips() {
-  return [
-    ['stats', 'В профиле собраны твои рецепты, готовка и награды.'],
-    ['petSettings', 'Под иконкой лапки можно поменять имя питомца и выбрать наряд.']
-  ];
-}
-function lessonKey() {
-  if (T.stage === 1 && V === 'plan' && S.plan[T.id]) return 'plan';
-  if (T.stage === 2 && V === 'cart') return 'cart';
-  if (T.stage === 3 && V === 'cook' && C === 'plan') return 'cook';
-  if (T.stage === 5 && V === 'achievements') return 'hall';
-}
-function purchaseExample() {
-  const planned = R(T.id),
-    [id, qty, unit] = planned?.lines[0] || [],
-    g = G(id);
-  if (!g) return 'Список показывает, сколько продуктов нужно на все порции.';
-  const n = S.plan[T.id],
-    u = unit === 'кг' ? 'г' : unit === 'л' ? 'мл' : unit,
-    total = buys().find((x) => x.i === id && x.u === u);
-  if (!total) return 'Список показывает, сколько продуктов нужно на все порции.';
-  return `${g.name}. В рецепте «${planned.name}» указано ${fmt(qty)} ${unit} на весь рецепт (${portionsLabel(planned.n)}). В меню сейчас ${portionsLabel(n)}. В список покупок добавлено: ${fmt(total.q)} ${u}.`;
+function tutorialPurchase() {
+  const planned = R(T.id);
+  for (const [id,qty,unit] of planned?.lines || []) {
+    const u = unit === 'кг' ? 'г' : unit === 'л' ? 'мл' : unit;
+    const product = G(id), item = buys().find(x=>x.i===id && x.u===u && cartStatus(x)==='needed');
+    if (product && item) return { item, product, qty, unit };
+  }
+  return null;
 }
 function renderGuide({ reveal = true } = {}) {
-  document.querySelectorAll('.guide-target').forEach((x) => x.classList.remove('guide-target'));
+  document.querySelectorAll('.guide-target').forEach(x=>x.classList.remove('guide-target'));
   guideLayer.hidden = !T || D.open;
-  document.body.classList.toggle('training-active', !!T && !D.open);
-  guideLayer.classList.toggle('start-guide', !guideLayer.hidden);
-  guideLayer.classList.remove('start-guide-above');
-  if (guideLayer.hidden) {
+  document.body.classList.toggle('training-active', !!T);
+  guideLayer.classList.toggle('start-guide', !!T);
+  if (!T || D.open) {
     syncUpdateSpotlight();
     return;
   }
-  let msg = '',
-    target = null,
-    next = false,
-    jump = '';
-  const a = (name, root = A) => root.querySelector(`[data-a="${name}"]`),
-    q = (s) => document.querySelector(s),
-    card = guideCard();
-  if (T.stage === 0 && T.intro <= intro.length) {
-    const [view, line, sel] = intro[T.intro] || ['recipes'];
-    if (view !== V) {
-      const [prompt, label] = introNav[view];
-      target = N.hidden ? null : a(view, N);
-      msg = target ? prompt : `Нажми «${label}».`;
-      if (!target) jump = view;
-    } else if (line) {
-      msg = typeof line === 'function' ? line() : line;
-      target = sel ? q(sel) : null;
-      next = true;
-    }
-  } else if (T.stage === 0) {
-    if (V === 'edit') {
-      if (!draft.name.trim()) {
-        msg = 'Начнём с названия — например, «Овощная смесь».';
-        target = q('#ename');
-      } else if ((T.editHint ?? 0) === 0) {
-        msg = 'На сколько порций рассчитан рецепт? Для знакомства оставим одну.';
-        target = q('#en');
-        next = true;
-      } else if (T.editHint === 1) {
-        msg = 'Категорию можно выбрать или доверить подбор приложению.';
-        target = q('#recipe-category');
-        next = true;
-      } else if (!draft.lines.length) {
-        msg = 'Добавим ингредиент — нажми сюда и выбери его из списка.';
-        target = a('catalog');
-      } else if (!draft.steps.some((s) => s.trim())) {
-        msg = 'Остался шаг приготовления. Например: «Нарезать овощи».';
-        target = q('[data-step]');
-      } else {
-        msg = 'Рецепт готов. Сохрани его, и продолжим знакомство.';
-        target = q('#editor button.primary');
-      }
-    } else if (V === 'recipes') {
-      msg = 'Добавим первое блюдо? Нажми «+ Новый рецепт».';
-      target = a('new');
-    }
-  } else if (T.stage === 1 && V === 'recipes' && !T.searchTip && !S.plan[T.id] && T.gesture === 0) {
-    msg = 'Покажу, как искать рецепт позже: введи в поиск часть его названия.';
-    target = q('#recipeSearch');
-    next = true;
-  } else if (T.stage === 1) {
-    if (S.plan[T.id]) {
-      if (V === 'plan') {
-        const hints = [
-          'Блюдо добавлено в меню. Здесь можно собрать всё, что хочется приготовить.',
-          'Ингредиенты из меню автоматически попадают в список покупок.',
-          'Порции можно менять прямо здесь — список покупок пересчитается сам.'
-        ];
-        msg = hints[T.lessons?.plan ?? 0];
-        if (msg) {
-          next = true;
-          target = a('plus')?.parentElement;
-        } else {
-          msg = 'Попробуй нажать «+»: порций станет больше, а рецепт останется прежним.';
-          target = a('plus');
-        }
-      }
-    } else if (V === 'recipes' && card) {
-      switch (T.gesture) {
-        case 0:
-          msg = 'Смахни вправо — откроется быстрый переход к готовке.';
-          target = card;
-          demoSwipe(card, 'right');
-          break;
-        case 1:
-          if (card.dataset.side !== 'right') swipeSet(card, 'right');
-          msg =
-            'Эта кнопка сразу запускает готовку. А теперь посмотрим, как добавить блюдо в меню.';
-          target = a('swipeCook', card);
-          next = true;
-          break;
-        case 2:
-          msg = 'Чтобы добавить блюдо в меню, смахни карточку влево.';
-          target = card;
-          demoSwipe(card, 'left');
-          break;
-        case 3:
-          if (card.dataset.side !== 'left') swipeSet(card, 'left');
-          msg = 'Нажми «Добавить в меню» — блюдо появится во вкладке «Меню».';
-          target = a('swipePlan', card);
-          next = true;
-          break;
-        default:
-          if (card.dataset.side !== 'left') swipeSet(card, 'left');
-          msg = 'Нажми «Добавить в меню».';
-          target = a('swipePlan', card);
-          break;
-      }
-    } else if (V === 'recipe') {
-      msg = 'Вернись к списку рецептов.';
-      target = a('recipes');
-    }
-  } else if (T.stage === 2) {
-    if (V === 'plan') {
-      msg = 'Меню готово. Откроем список покупок и посмотрим, что понадобится.';
-      target = a('cart');
-    } else if (V === 'cart') {
-      const lesson = T.lessons?.cart ?? 0,
-        hints = [
-          purchaseExample(),
-          'Если один и тот же продукт нужен для нескольких блюд, здесь он будет одной строкой, а количества сложатся.',
-          buys().length > 1
-            ? 'Открой продукт и нажми «Купил» — он переместится вниз.'
-            : 'Открой продукт и нажми «Купил».'
-        ];
-      msg = hints[lesson];
-      target = a('cartItem');
-      if (msg) next = lesson < 2;
-      else msg = 'Список покупок готов. Продолжим готовить.';
-    }
-  } else if (T.stage === 3) {
-    if (V === 'cart') {
-      msg = 'Список готов. Вернёмся в меню — там начнём готовить.';
-      target = a('plan');
-    } else if (V === 'plan') {
-      msg = 'Всё готово. Переходим к готовке.';
-      target = a('cookList');
-    } else if (V === 'cookList') {
-      msg = 'Выбери блюдо — проведу тебя по шагам.';
-      target = a('cookPlan');
-    } else if (V === 'cook' && C === 'plan') {
-      const hints = [
-        'Ингредиенты рассчитаны на нужное число порций. Открой список, чтобы посмотреть их.',
-        'Шаги приготовления здесь. Отмечай их по мере готовки — прогресс сохранится, если отвлечёшься.'
-      ];
-      msg = hints[T.lessons?.cook ?? 0];
-      if (msg) {
-        next = true;
-        target = (T.lessons?.cook ?? 0) === 0 ? q('.cook-ingredients') : a('step');
-      } else if (!S.cooks[ck()]?.marks.length) {
-        msg = 'Отметь шаг, когда выполнишь его.';
-        target = a('step');
-      } else {
-        msg = 'Блюдо готово? Завершим готовку.';
-        target = a('finish');
-      }
-    }
-  } else if (T.stage === 4 && V === 'freezer') {
-    msg = 'Первая порция заморожена! Открой заготовку и достань её.';
-    target = a('stock');
-  } else if (T.stage === 5 && V === 'home' && (T.homeTip ?? 0) < homeTips().length) {
-    const [action, line] = homeTips()[T.homeTip ?? 0];
-    msg = line;
-    target = a(action);
-    next = true;
-  } else if (T.stage === 5) {
-    if (V === 'achievements') {
-      const hints = [
-        'В зале славы собраны медали и ближайшие цели.',
-        'Учебные действия не дают медалей — первую получишь уже в приложении.'
-      ];
-      msg = hints[T.lessons?.hall ?? 0];
-      if (msg) next = true;
-      else msg = 'Вот и всё! Теперь ты знаешь основные разделы.';
-    } else if (V === 'home') {
-      msg = 'Открой боковое меню и выбери «Зал славы»: там собраны медали и цели.';
-      target = a('kitchenDrawer');
-    } else {
-      msg = 'Мы прошли весь путь. На главной покажу профиль и настройки помощника.';
-      target = a('home', N);
-      if (N.hidden) {
-        target = null;
-        jump = 'home';
-      }
-    }
-  }
-  if (!msg) {
-    const dest = T.stage >= 4 ? 'freezer' : T.stage >= 2 || S.plan[T.id] ? 'plan' : 'recipes';
-    const title = { recipes: 'В рецепты', plan: 'В меню', freezer: 'К морозилке' }[dest];
-    const names = { recipes: '«Рецепты»', plan: '«Меню»', freezer: '«Морозилку»' };
-    msg = `Вернись в ${names[dest]}.`;
-    target = a(dest, N);
-    if (N.hidden) target = null;
-    if (!target) msg = `Нажми «${title}».`;
-    jump = target ? '' : dest;
+  const action = name=>A.querySelector('[data-a="' + name + '"]');
+  let msg='', target=null, next=false, jump='', jumpId='';
+  if (T.stage===0 && V==='home') {
+    msg=intro[0][1]; target=document.querySelector(intro[0][2]);
+  } else if (T.stage===0 && V==='recipes') {
+    msg='Нажми «Добавить рецепт» и запиши блюдо, которое любишь готовить впрок.'; target=action('new');
+  } else if (T.stage===0 && V==='edit' && draft) {
+    if (!draft.name.trim()) { msg='Введи название блюда.'; target=$('ename'); }
+    else if (!draft.lines.length) { msg='Нажми «Добавить ингредиент» и выбери продукт.'; target=action('catalog'); }
+    else if (!draft.steps.some(x=>x.trim())) { msg='Запиши первый шаг приготовления.'; target=A.querySelector('[data-step]'); }
+    else { msg='Нажми «Сохранить рецепт».'; target=A.querySelector('#editor button.primary'); }
+  } else if (T.stage===1 && V==='recipe' && I===T.id) {
+    msg='Рецепт готов. Нажми «Добавить в меню».'; target=action('toPlan');
+  } else if (T.stage===1 && V==='plan' && S.plan[T.id]) {
+    msg='Нажми «+», чтобы добавить порцию. Список покупок пересчитается.'; target=action('plus');
+  } else if (T.stage===2 && V==='plan') {
+    msg='Теперь открой список покупок.'; target=action('cart');
+  } else if (T.stage===2 && V==='cart') {
+    const p=tutorialPurchase();
+    if (p) {
+      target=[...A.querySelectorAll('[data-a=cartItem]')].find(x=>x.dataset.id===p.item.k);
+      if (!T.lessons?.cart) {
+        msg=p.product.name+': на '+takePortions74(S.plan[T.id])+' нужно '+fmt(p.item.q)+' '+p.item.u+'.';
+        next=true;
+      } else msg='Открой строку «'+p.product.name+'» и нажми «Купил».';
+    } else { msg='Список проверен. Вернись в меню.'; target=action('plan'); }
+  } else if (T.stage===3 && V==='cart') {
+    msg='Отметка сохранилась. Вернись в меню, чтобы начать готовить.'; target=action('plan');
+  } else if (T.stage===3 && V==='plan') {
+    msg='Нажми «К готовке».'; target=action('cookList');
+  } else if (T.stage===3 && V==='cookList') {
+    msg='Выбери блюдо из очереди.'; target=action('cookPlan');
+  } else if (T.stage===3 && V==='cook' && C==='plan') {
+    target=action(S.cooks[ck()]?.marks.length?'finish':'step');
+    msg=target ? 'Нажми «'+target.textContent.trim()+'».' : 'Выполни первый шаг и отметь его.';
+  } else if (T.stage>=4) {
+    msg='Первая порция заморожена.';
+  } else {
+    jump=T.stage>=2 || S.plan[T.id] ? 'plan' : T.stage===1?'recipe':'recipes';
+    jumpId=jump==='recipe'?T.id:'';
+    msg=jump==='plan'?'Продолжим в меню.':jump==='recipe'?'Открой пробный рецепт.':'Продолжим в рецептах.';
   }
   guideLayer.dataset.jump = jump;
-  guideLayer.classList.toggle('with-nav', !N.hidden);
-  guideLayer.innerHTML = `<div class="game-bubble"${next ? ' data-a="guideNext"' : ''}><div class="game-meta"><strong>${pets[T.pet]?.[0] || 'Плюша'}</strong>${B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>', 'leaveGuide', 'quiet guide-icon-button', '', 'aria-label="Выйти из обучения"')}</div><div class="guide-reply-row">${avatar(T.pet)}<div class="update-tour-reply"><p class="game-line" role="status">${E(msg)}</p></div></div><div class="update-tour-controls">${next ? B('<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>', 'guideNext', 'quiet guide-icon-button guide-next-icon', '', 'aria-label="Далее"') : ''}${jump ? B({ recipes: 'В рецепты', plan: 'В меню', freezer: 'К морозилке', achievements: 'Зал славы', home: 'На главную' }[jump], jump, 'quiet game-jump') : ''}${T.stage === 5 && V === 'achievements' && !next ? B('Закончить обучение', 'guideResult', 'quiet game-jump') : ''}</div></div>`;
+  const hasPet=petOk(T.pet);
+  guideLayer.innerHTML=`<div class="guide-reserved${hasPet?' with-pet':''}">${hasPet?`<div class="guide-pet">${studioPet(T.pet,'peek')}</div>`:''}<div class="game-bubble"><div class="game-meta"><strong>${hasPet?E(pets[T.pet][0]):'Обучение'}</strong>${B('×','leaveGuide','quiet guide-icon-button','','aria-label="Выйти из обучения"')}</div><div class="guide-message"><p class="game-line" role="status">${E(msg)}</p></div><div class="update-tour-controls">${next?B('Далее','guideNext','quiet game-jump'):''}${jump?B({plan:'В меню',recipes:'В рецепты',recipe:'К рецепту'}[jump],jump,'quiet game-jump',jumpId):''}</div></div></div>`;
   target?.classList.add('guide-target');
   positionStartGuide();
-  syncUpdateSpotlight();
-  if (reveal && target && !N.contains(target))
-    requestAnimationFrame(() => positionStartGuide(true));
+  if (reveal && target && A.contains(target))
+    requestAnimationFrame(() => { if (!guideLayer.hidden && target.isConnected && !target.matches('input:focus,textarea:focus')) target.scrollIntoView({block:'nearest'}); });
 }
 const milestones = [1, 5, 10, 25, 50, 100];
 const awardGroups = {
@@ -2435,7 +2203,7 @@ function noteAwards(titles, congrats, tip) {
 }
 const holidayStart = new Date(2026, 11, 20),
   holidayEnd = new Date(2027, 0, 11);
-// This test build allows early access; the published date range stays visible.
+// Early access is disabled: the preview opens before the published start.
 const seasonEarlyAccess = false;
 const seasonPhase = (now = new Date()) =>
   now >= holidayEnd
@@ -2459,6 +2227,14 @@ function seasonTime(now = new Date()) {
   if (days <= 0) return 'Событие завершилось';
   if (days === 1) return 'Последний день';
   return `До конца: ${days} ${daysWord(days)}`;
+}
+const seasonKickoffDate = () => new Intl.DateTimeFormat('ru-RU', {
+  day:'numeric', month:'long', hour:'2-digit', minute:'2-digit'
+}).format(holidayStart);
+function seasonKickoffCountdown(now=new Date()) {
+  const remaining=Math.max(0,Math.ceil((holidayStart-now)/1000));
+  const pad=n=>String(n).padStart(2,'0');
+  return `${Math.floor(remaining/86400)} д · ${pad(Math.floor(remaining/3600)%24)}:${pad(Math.floor(remaining/60)%60)}:${pad(remaining%60)}`;
 }
 const seasonClock = () => `<span class="season-clock" data-season-clock>${seasonTime()}</span>`;
 function initSeason(data) {
@@ -2514,6 +2290,8 @@ function petPrefs(raw) {
     ...(cleanUserName(raw.userName) ? { userName: cleanUserName(raw.userName) } : {}),
     pet: petOk(raw.pet) ? raw.pet : '',
     talk: raw.talk !== false,
+    showPlans: raw.showPlans !== false,
+    showGuides: raw.showGuides !== false,
     skin: ['chef', 'scarf', 'winter', 'baker'].includes(raw.skin) ? raw.skin : '',
     names: Object.fromEntries(
       Object.keys(pets)
@@ -2556,49 +2334,39 @@ function kitchenShortcut(label, action, graphic, className = '') {
 function statTile(label, value, detail = '') {
   return `<article class="stat-tile"><strong>${value}</strong><span>${label}</span>${detail ? `<small>${detail}</small>` : ''}</article>`;
 }
-function stats() {
-  const a = awardState(),
-    frozen = Object.values(S.stock),
-    portions = frozen.reduce((n, x) => n + (x.n || 0), 0),
-    medals = Object.keys(awardGroups).reduce(
-      (sum, k) =>
-        sum + milestones.filter((n) => n <= (k === 'recipes' ? a.recipes.length : a[k])).length,
-      0
-    ),
-    events = S.holiday.unlocked || S.holiday.baker ? 1 : 0,
-    outfits = 3 + Number(S.holiday.unlocked) + Number(S.holiday.baker);
-  return (
-    H('Профиль', 'home') +
-    `<section class="profile-inline" aria-label="Личные данные"><form id="profileNameForm" data-mode="inline"><label for="profile-name">Твоё имя</label><div class="profile-inline-controls"><input id="profile-name" name="userName" required maxlength="32" value="${E(cleanUserName(prefs.userName))}" autocomplete="given-name" placeholder="Например, Саша"><button class="primary" type="submit" disabled>Сохранить</button></div></form></section>` +
-    `<section class="stats-section"><h2>Кухня</h2><div class="stats-grid">${statTile('Рецептов', S.recipes.length)}${statTile('Блюд приготовлено', a.cooking)}${statTile('Добавлено в морозилку', a.freezer, 'операций')}${statTile('Порций сейчас в запасе', portions)}${statTile('Блюд в меню', P().length)}</div></section><section class="stats-section"><h2>Достижения</h2><div class="stats-grid">${statTile('Медалей', medals, 'из 24')}${statTile('Событий пройдено', events)}${statTile('Нарядов доступно', outfits, 'включая стартовые')}</div></section>`
-  );
-}
+function stats() { return profile74(); }
 function kitchenToday() {
   const active = Object.keys(S.cooks).reverse().find(k => {
     const [mode,id] = k.split(':');
-    return R(id) && (mode !== 'plan' || S.plan[id]) && !S.cooks[k].done && S.cooks[k].marks.length;
+    return R(id) && (mode !== 'plan' || S.plan[id]) && !S.cooks[k].done;
   });
   const upcoming = P().filter(([id]) => !S.cooks['plan:' + id]?.done);
   const shopping = buys().filter(x => cartStatus(x) === 'needed').length;
-  const starter = dailyStarter();
-  let title = starter[2],
-    label = starter[1]==='studioRecipe'?'Открыть рецепт':'Открыть план',
-    action=starter[1], id=starter[0];
-  if (active) {
-    title = R(active.split(':')[1]).name;
-    label = 'Продолжить готовку'; action = 'resumeHome'; id = active;
-  } else if (upcoming.length && shopping) {
-    title = 'Что купить'; label = 'Открыть список покупок'; action = 'cart';
-  } else if (upcoming.length) {
-    title = 'Пора готовить'; label = 'Начать готовку'; action = 'cookList';
-  } else if (T) {
-    title = 'Начнём с рецепта'; label = 'Открыть рецепты'; action = 'recipes'; id = '';
-  }
   const featured = active ? R(active.split(':')[1]) : upcoming[0] && R(upcoming[0][0]);
+  const allSteps = active && featured.steps.every((_,j)=>S.cooks[active].marks.includes(j));
+  const hasStock=Object.values(S.stock).some(x=>x.n>0);
+  let title = 'Что приготовим впрок?', label='Составить меню', action='plan', id='', detail='';
+  if (T) { title='Начнём с рецепта'; label='Открыть рецепты'; action='recipes'; }
+  else if (active) {
+    title=allSteps?'Сохраним порции?':featured.name;
+    label=allSteps?'Сохранить порции':'Продолжить готовку'; action=allSteps?'saveHome':'resumeHome'; id=active;
+    if(allSteps) detail=featured.name;
+    else if(featured.steps.length) detail='Шаг '+(featured.steps.findIndex((_,j)=>!S.cooks[active].marks.includes(j))+1)+' из '+featured.steps.length;
+  } else if (upcoming.length && shopping) {
+    title='Закупка для заготовок'; label='Открыть список покупок'; action='cart';
+    detail='Осталось купить: '+shopping+' '+({one:'позиция',few:'позиции',many:'позиций'}[pluralRu.select(shopping)]||'позиции');
+  } else if (upcoming.length) {
+    title='Всё готово к заготовкам'; label='Начать готовку'; action='cookList';
+    detail='В меню: '+upcoming.length+' '+({one:'блюдо',few:'блюда',many:'блюд'}[pluralRu.select(upcoming.length)]||'блюда');
+  } else if (hasStock && P().length) {
+    title='Сегодня можно не готовить'; label='Посмотреть запасы'; action='freezer';
+  } else if (!S.recipes.length) {
+    title='Начнём с любимого блюда'; label='Добавить рецепт'; action='new';
+  }
   const list = oldDishes();
-  return `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">НА СЕГОДНЯ</span><h2>${E(title)}</h2>${action === 'studioRecipe' && petOk(prefs.pet) && prefs.talk !== false ? `<p class="studio-hero-line">${E(petVoice[prefs.pet].peek)}</p>` : ''}</div><div class="kitchen-hero-art">${featured ? dishArt(featured.id, featured.name, featured.art) :
+  return `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">НА СЕГОДНЯ</span><h2>${E(title)}</h2> ${detail ? `<p class="studio-hero-line">${E(detail)}</p>` : ''}</div><div class="kitchen-hero-art">${featured ? dishArt(featured.id, featured.name, featured.art) :
       T ? studioPet(T.pet,'peek') : petOk(prefs.pet) ? studioPet(prefs.pet,'peek',currentPetSkin()) : kitchenArt}</div></div>${B(label,action,'primary action',id)}</section>
-    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Давние партии</h2></div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
+    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Что съесть первым</h2></div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
 }
 const kitchenMenuIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16M4 16h13"/></svg>';
 function kitchenMenuButton() {
@@ -2643,6 +2411,7 @@ function petSettings() {
 }
 
 function onExtra(a, id, b, e) {
+  if (inventory74Action(a,id)) return true;
   switch (a) {
     case 'recipeCover':
       if (draft && !T) coverPicker();
@@ -2654,10 +2423,7 @@ function onExtra(a, id, b, e) {
       $('recipe-photo')?.click();
       return true;
     case 'season':
-      if (!T) {
-        if (seasonPhase() === 'upcoming') toast('«Ёлка на кухне». ' + seasonTime());
-        else go('season');
-      }
+      if (!T && seasonPhase()!=='ended') go('season');
       return true;
     case 'winterDrink':
     case 'winterSlot':
@@ -2677,8 +2443,10 @@ function onExtra(a, id, b, e) {
       if (!T && seasonOpen() && !S.holiday.unlocked) pickSeason();
       return true;
     case 'seasonRecipes':
-      D.close();
-      go('recipes');
+      if (!T && V==='season' && seasonOpen()) {
+        D.close();
+        go('recipes');
+      }
       return true;
     case 'petSettings':
       if (!T) petSettings();
@@ -2710,13 +2478,16 @@ function onExtra(a, id, b, e) {
     case 'firstGuide':
       if (selected) {
         storePrefs(selected);
-        openAfterName(a === 'firstGuide' ? 'learn' : 'home');
+        if (a === 'firstGuide') trainingStart();
+        else if (a === 'skipGuide') { D.close(); go('home', '', 'solo', true); }
+        else openAfterName('home');
       }
       return true;
     case 'noPet':
       $('pet-status').hidden = true;
       storePrefs('');
-      openAfterName('home');
+      D.close();
+      go('home', '', 'solo', true);
       return true;
     case 'toggleTalk':
       prefs.talk = prefs.talk === false;
@@ -2725,14 +2496,13 @@ function onExtra(a, id, b, e) {
       b.setAttribute('aria-checked', String(prefs.talk));
       return true;
     case 'achievements':
-      if (!T || (T.stage === 5 && V === 'home' && (T.homeTip ?? 0) >= homeTips().length))
-        go('achievements');
+      if (!T) go('achievements');
       return true;
     case 'guideResult':
       if (T?.stage === 5) tutorialEnd();
       return true;
     case 'startGuide':
-      if (!T) openAfterName('learn');
+      if (!T) trainingStart();
       return true;
     case 'showUpdateTour':
       if (!T) showUpdateTour(0);
@@ -2906,28 +2676,12 @@ function syncUpdateSpotlight() {
       .borderRadius
   });
 }
-function positionStartGuide(reveal = false) {
-  if (!T || guideLayer.hidden || D.open) return;
+function positionStartGuide() {
   const vv = window.visualViewport;
-  const viewportTop = vv?.offsetTop || 0;
-  const viewportHeight = vv?.height || innerHeight;
-  const keyboard = viewportHeight < innerHeight - 130;
-  guideLayer.classList.toggle('guide-keyboard', keyboard);
-  const target = document.querySelector('.guide-target');
-  const bubble = guideLayer.querySelector('.game-bubble');
-  if (!target || !bubble || N.contains(target) || keyboard) return;
-  const r = target.getBoundingClientRect();
-  const g = bubble.getBoundingClientRect();
-  const safe = parseFloat(getComputedStyle(guideLayer).paddingTop) || 0;
-  const top = viewportTop + safe + 8;
-  const bottom = Math.min(viewportTop + viewportHeight, g.top) - 12;
-  if (!reveal || target.contains(document.activeElement) || bottom <= top) return;
-  if (r.top < top || r.height > bottom - top) {
-    // Tall cards can't fit in full; show their start and leave scrolling to the user.
-    if (Math.abs(r.top - top) > 2) scrollBy({ top: r.top - top, behavior: 'instant' });
-  } else if (r.bottom > bottom) {
-    scrollBy({ top: r.bottom - bottom, behavior: 'instant' });
-  }
+  const h = Math.round(vv?.height || innerHeight);
+  document.body.style.setProperty('--guide-viewport',h+'px');
+  document.body.style.setProperty('--guide-height', Math.min(202, Math.max(h < 490 ? 74 : 112, Math.round(h*.25)))+'px');
+  document.body.style.setProperty('--guide-nav', (h<490?66:78)+'px');
 }
 function positionUpdateTour() {
   if (!updateTourOrigin || D.open || guideLayer.hidden) return;
@@ -3021,7 +2775,7 @@ D.addEventListener('close', () => {
   if (!D.open && !updateTourOrigin) {
     renderGuide();
     if (!prefs.started) choose(false);
-    else if (T?.stage === 5 && T.result) tutorialEnd();
+    else if (T && T.stage >= 4 && T.result) tutorialEnd();
     else maybeShowUpdateTour();
   }
 });
@@ -3034,7 +2788,7 @@ history.replaceState({ v: V, id: I, c: C, training: !!T }, '');
 render();
 if (!prefs.started) choose(false);
 else if (!cleanUserName(prefs.userName)) profileEditor('home');
-else if (T?.stage === 5 && T.result) tutorialEnd();
+else if (T && T.stage >= 4 && T.result) tutorialEnd();
 else maybeShowUpdateTour();
 
 // Обновления: новая версия скачивается в фоне, но не подменяет открытое
@@ -3103,19 +2857,38 @@ if (updateBar && $('update-now') && $('update-later')) {
 let lastSeasonPhase = seasonPhase(), lastStudioDate = localDate();
 function refreshSeason() {
   if (updateTourOrigin) return;
-  const phase = seasonPhase();
-  const date = localDate();
+  const now = new Date();
+  const phase = seasonPhase(now);
+  const date = localDate(now);
   if (phase !== lastSeasonPhase || date !== lastStudioDate) {
     if (!T && ['home', 'season'].includes(V)) {
-      if (D.open) return;
+      if (D.open) {
+        if (V==='season' && phase==='ended') D.close();
+        else return;
+      }
+      const focus = V==='season' && phase==='live' && lastSeasonPhase==='upcoming' &&
+        (document.activeElement===document.body || A.contains(document.activeElement));
       render();
+      if (focus) {
+        const heading=A.querySelector('h1');
+        heading?.setAttribute('tabindex','-1');
+        heading?.focus({preventScroll:true});
+      }
     }
     lastSeasonPhase = phase;
     lastStudioDate = date;
   }
-  for (const label of A.querySelectorAll('[data-season-clock]')) label.textContent = seasonTime();
+  for (const label of A.querySelectorAll('[data-season-clock]')) {
+    const next=seasonTime(now);
+    if(label.textContent!==next)label.textContent=next;
+  }
+  const clock=V==='season'?A.querySelector('[data-season-kickoff]'):null;
+  if(clock)clock.textContent=seasonKickoffCountdown(now);
 }
 setInterval(refreshSeason, 30000);
+setInterval(() => {
+  if (!document.hidden && !T && V==='season') refreshSeason();
+}, 1000);
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) refreshSeason();
 });

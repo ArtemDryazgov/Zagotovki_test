@@ -26,8 +26,18 @@ function treeCover(h=S.holiday) {
 }
 const eventSpots=[[72,34],[84,48],[60,51],[84,72],[62,74]];
 function treeScreen() {
-  const h=S.holiday;
-  if (!seasonOpen()) return H('Ёлка на кухне','home')+`<p>${E(seasonTime())}</p>`;
+  const h=S.holiday, now=new Date(), phase=seasonPhase(now);
+  if (phase==='upcoming') return `<div class="winter-event winter-preview">
+    ${H('Ёлка на кухне','home')}
+    <div class="tree-cover winter-stage winter-preview-stage" aria-hidden="true">${treeAtmosphere()}</div>
+    <section class="winter-preview-info" aria-label="Начало события">
+      <p class="winter-teaser">Доставай любимую кружку. Скоро пригодится.</p>
+      <p class="winter-countdown-label">До начала</p>
+      <p class="winter-countdown" role="timer" aria-label="Время до начала" data-season-kickoff>${E(seasonKickoffCountdown(now))}</p>
+      <time datetime="${holidayStart.toISOString()}">${E(seasonKickoffDate())} по местному времени</time>
+    </section>
+  </div>`;
+  if (phase==='ended') return `<div class="winter-event">${H('Ёлка на кухне','home')}<p class="winter-event-clock">${E(seasonTime(now))}</p></div>`;
   const count=treeCount(h), decorated=h.slots.filter(Boolean).length;
   const waiting=h.drinks.filter(id=>!h.slots.includes(id));
   const slots=eventSpots.map(([x,y],j)=>{
@@ -110,9 +120,42 @@ function setupTreeMotion() {
 const hallHue = {recipes:'peach',plan:'lilac',cooking:'yellow',freezer:'blue'};
 const hallActions = {recipes:'recipes',plan:'plan',cooking:'plan',freezer:'freezer'};
 const hallMeaning = {recipes:'Сохранить рецепты',plan:'Завершить меню',cooking:'Приготовить партии',freezer:'Заморозить партии'};
+const hallMotifs74={
+ recipes:[
+  '<path d="M8 5h14l5 5v21H8zM21 5v7h6M12 16h10m-10 5h10m-10 5h6"/>',
+  '<path d="m9 10 5-6 14 5M5 13l4-7m1 6h20v18H10zM20 24c-9-5-4-10 0-5 4-5 9 0 0 5Z"/>',
+  '<path d="M5 9h12v18H5zM19 11h12v18H19zM8 14l2 2 4-4m-6 9h5m8-3h7m-7 4h7m-7 4h5"/>',
+  '<path d="M18 10C14 6 9 5 4 7v21c5-2 10-1 14 3 4-4 9-5 14-3V7c-5-2-10-1-14 3Zm0 0v21M8 13l6 1m-6 5 6 1m8-6 6-1m-6 7 6-1"/>',
+  '<path d="M5 12h26v17H5zM7 12V6h9l3 6m1-1V5h8v6m-15 6h10v6H13z"/>',
+  '<path d="M4 23h27v6H4zM7 16h23v7H7zm-2-7h25v7H5zm2 17h16m-12-7h15M10 12h15M27 5l2 2 2-2"/>'
+ ],
+ plan:[
+  '<path d="M7 8h22v22H7zM12 5v6m12-6v6M7 14h22m-17 8 4 4 8-8"/>',
+  '<path d="M5 15h25v15H5zM8 15V8h8l3 7m1-1V6h8v8m-17 6h13m-13 5h9"/>',
+  '<rect x="4" y="8" width="28" height="22" rx="3"/><path d="M4 14h28M11 5v6m14-6v6M9 19h2m5 0h2m6 0h2M9 24h2m5 0h2m6 0h2"/>',
+  '<path d="M7 7h20v23H7zM13 5h8v5h-8zM11 16l2 2 3-4m3 3h4m-12 6 2 2 3-4m3 3h4"/>',
+  '<path d="M4 12l9 5 5-10 5 10 9-5-4 15H8zM8 31h20"/><circle cx="18" cy="5" r="1"/>',
+  '<path d="M10 6h16v6a8 8 0 0 1-16 0zM10 9H5v4a5 5 0 0 0 7 4m14-8h5v4a5 5 0 0 1-7 4M18 21v7m-6 2h12"/>'
+ ],
+ cooking:[
+  '<path d="M7 18h22v8a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4zM4 19h3m22 0h3m-25-5h22m-14-2a3 3 0 0 1 6 0M14 8l2-4m6 4 2-4"/>',
+  '<path d="m13 5-1 8-4 3v15h20V16l-4-3-1-8H13Zm0 0q5 9 10 0M14 21h8v6h-8zM8 20l-4 3m24-3 4 3"/>',
+  '<path d="M19 30c-10-4-11-10-5-17 0 5 3 6 3 6-1-5 3-8 5-14 0 7 7 11 7 17 0 5-4 8-10 8zm0 0c-3-3-3-7 2-10 1 5 4 6 1 10"/>',
+  '<path d="m7 29 15-15m-4-4 5-5c6-4 11 1 7 7l-5 5c-3 3-10-4-7-7Zm3 1 6-4m-4 7 6-5M4 27l5 5"/>',
+  '<path d="M8 22a7 7 0 0 1-3-11c3-4 6-3 8-2a6 6 0 0 1 10 0c3-1 6-1 8 2a7 7 0 0 1-3 11l-1 7H9zM9 25h18m-14-9 2 6m8-6-2 6"/>',
+  '<path d="M3 27h30m-25-4c0-6 5-10 10-10s10 4 10 10zm10-11V9m-3 0h6M6 8l2-2m22 2-2-2M6 31h24"/>'
+ ],
+ freezer:[
+  '<path d="M5 13h26v5H5zm3 5h20l-2 12H10zm11 4v5m-2-3 4 2m-4 0 4-2"/>',
+  '<path d="M4 8v22h28V8M4 21h28M9 11h6v9H9zm12 1h7v8h-7zM10 25h15"/>',
+  '<path d="m18 4 12 13-12 15L6 17 18 4Zm0 0v28M6 17h24M5 7v4M3 9h4m23 17v4m-2-2h4"/>',
+  '<path d="M6 11h24v17H6zM6 11l5-4h14l5 4M11 16h14M11 23h6m4 0h4M10 31v-3m16 3v-3"/>',
+  '<path d="M6 13h24v18H6zM3 8h30v5H3zm9 10h12m-12 5h12m-12 4h7M12 8V5h12v3"/>',
+  '<path d="M5 13h26v17H5zM3 8h30v5H3zm15 17c-10-5-5-13 0-7 5-6 10 2 0 7ZM14 8c-5-5 2-7 4 0 2-7 9-5 4 0"/>'
+ ]};
 function hallMark(key, n) {
-  const marks={recipes:'<path d="M7 6h21v25H7zM11 12h13m-13 6h13m-13 6h8" />',plan:'<rect x="7" y="7" width="21" height="23" rx="3"/><path d="m11 18 4 4 9-10" />',cooking:'<ellipse cx="16" cy="19" rx="11" ry="8"/><path d="m23 13 8-8M12 19h8m-4-4v8"/>',freezer:'<path d="M17 5v27M5 11l24 15M5 26l24-15M14 8l3 3 3-3m-6 21 3-3 3 3"/>'};
-  return `<span class="hall-symbol hall-symbol-${key}" aria-hidden="true"><span class="hall-symbol-spark" aria-hidden="true"></span><svg viewBox="0 0 36 36">${marks[key]}</svg><b>${n}</b></span>`;
+  const j=milestones.indexOf(n), motif=hallMotifs74[key]?.[j] || hallMotifs74.cooking[4];
+  return `<span class="hall-symbol hall-symbol-${key}" aria-hidden="true"><span class="hall-symbol-spark"></span><svg viewBox="0 0 36 36">${motif}</svg>${j>=0?`<b>${n}</b>`:''}</span>`;
 }
 function hallEntries(a) {
   return Object.entries(awardGroups).flatMap(([key,[group,, , names]])=>milestones.map((n,j)=>{
