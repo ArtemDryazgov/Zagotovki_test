@@ -1,0 +1,49 @@
+.studio-mode .tree-cover.winter-cover{
+  --warm:#ffc393;background:linear-gradient(90deg,var(--warm) 0%,var(--warm) 33%,#ffc393b0 50%,transparent 72%),url('./assets/art/season.webp') no-repeat center right/cover,var(--warm);
+  min-height:162px;padding:27px 14px 14px;display:grid;align-items:center;
+}
+.winter-cover-copy{position:relative;z-index:2;display:grid;gap:6px;max-width:60%;font-size:clamp(.76rem,3.55vw,.98rem);font-weight:750;line-height:1.26}
+.winter-cover-copy strong{font:italic 800 clamp(1.05rem,5vw,1.8rem) Georgia,serif;position:relative;white-space:nowrap;display:block;padding-block:4px;}
+.winter-lettering{display:none}
+.winter-cover.has-lettering .winter-cover-copy strong{font:0/0 sans-serif;padding:0}
+.winter-cover.has-lettering .winter-lettering{display:block;width:100%;height:auto;max-height:62px;object-fit:contain;object-position:left center}
+.winter-cover-copy small{color:#44203a;font-size:.81em}
+.winter-cover-pet,.winter-stage-pet{position:absolute;object-fit:contain;object-position:center bottom;pointer-events:none;z-index:1}
+.winter-cover-pet{right:7%;bottom:4%;width:34%;height:84%;filter:drop-shadow(0 5px 8px #4e322455)}
+body.studio-mode.season-page{background:radial-gradient(ellipse at 50% 5%,#31584b 0%,#183b31 42%,#0c241e 85%);color:#fff3d4;--ink:#fff3d4}
+.season-page .winter-event{color:#fff3d4;display:grid;gap:12px;padding-bottom:20px}
+.winter-event h1,.winter-event h2{color:inherit;margin:0;text-wrap:balance}
+.winter-event header,.winter-event .topbar{margin-bottom:0}
+.winter-event header button,.winter-event .topbar button{color:#fff3d4;background:#245045}
+.winter-event-clock{color:#ffe09f;margin:0;font-size:.9rem;font-weight:700}
+.studio-mode .tree-cover.winter-stage{
+  background:#173b31 url('./assets/art/event-bg.webp') no-repeat center/100% 100%;
+  aspect-ratio:1.15;display:block;position:relative;border:1px solid #e0b76670;padding:0;
+}
+.winter-stage-pet{left:4%;bottom:6%;width:43%;height:74%;filter:drop-shadow(0 7px 8px #152b2baa)}
+.winter-slot,.winter-star{position:absolute;transform:translate(-50%,-50%);z-index:4}
+.winter-star{left:72%;top:20%;font-size:clamp(22px,8vw,42px);line-height:1;color:#e5cc915a;text-shadow:0 2px 6px #000b;pointer-events:none}
+.winter-star.is-lit{color:#ffdc76;text-shadow:0 0 12px #fff38e,0 0 28px #ffae00}
+.winter-slot{left:var(--spot-x);top:var(--spot-y);display:grid;place-items:center;min-width:44px;min-height:44px;width:44px;height:44px;padding:0;border:1px dashed #ffe1a0;border-radius:50%;background:#102b27e8;color:#fff4d7;font-weight:900;font-size:1.25rem}
+.winter-slot:disabled{opacity:.55}
+.winter-slot.has-mug{border-color:transparent;background:transparent}
+.winter-mug{display:grid;place-items:center;width:25px;height:24px;border-radius:5px 5px 9px 9px;background:var(--mug);color:#362327;font-size:14px;position:relative;box-shadow:0 3px 4px #142b22aa}
+.winter-mug::before{content:'';position:absolute;top:-8px;width:7px;height:9px;border:1.5px solid #f5d490;border-radius:8px 8px 1px 1px}
+.winter-mug::after{content:'';position:absolute;right:-6px;top:3px;width:8px;height:11px;border:3px solid var(--mug);border-radius:0 8px 8px 0}
+.winter-progress{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;font-size:.9rem}
+.winter-instruction,.winter-old{font-size:.875rem;line-height:1.42;margin:0;color:#e9dfc4}
+.winter-reward{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:10px;padding:12px;background:#ffe4a8;color:#3e251b;border-radius:18px}
+.winter-reward-pet{width:100%;height:90px;object-fit:contain}
+.winter-reward h2{font-size:1.25rem}
+.winter-reward p{font-size:.85rem;margin:4px 0}
+.winter-chip{min-height:44px;color:#fff3d4;background:#284535;border-radius:16px;padding:7px 11px;font-weight:750}
+.winter-drinks{display:grid;gap:8px}
+.winter-drinks h2{margin-bottom:2px;font-size:1.35rem}
+.winter-drink{display:grid;grid-template-columns:60px minmax(0,1fr) 12px;gap:10px;align-items:center;text-align:left;background:#fff2da;color:#352019;padding:8px 12px 8px 8px;border-radius:15px;min-height:62px}
+.winter-drink-photo{width:60px;height:54px;border-radius:9px;object-fit:cover}
+.winter-drink strong,.winter-drink small{display:block}
+.winter-drink small{color:#624a37}
+.winter-detail-photo{width:100%;height:clamp(115px,34vw,220px);object-fit:cover;border-radius:16px}
+.winter-detail a{color:inherit;text-decoration:underline}
+.studio-mode.season-page dialog.winter-sheet{background:#fff2da;color:#352019;--ink:#352019}
+.studio-mode.season-page dialog.winter-sheet .primary{background:#452638;color:#fff8df}

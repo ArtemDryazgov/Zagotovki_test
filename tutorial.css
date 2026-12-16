@@ -1,0 +1,18 @@
+/* Tutorial uses the live screens, with a separate non-blocking guide. */
+#game-guide.start-guide {
+  padding-top: calc(12px + env(safe-area-inset-top));
+}
+#game-guide.start-guide .game-bubble {
+  max-height: min(250px, 42dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#game-guide.start-guide.guide-keyboard { visibility: hidden; }
+#game-guide.start-guide .game-meta { margin-bottom: 4px; }
+#game-guide.start-guide .game-line { font-size: .92rem; }
+#game-guide.start-guide .guide-reply-row > .avatar { width: 42px; height: 42px; }
+#game-guide.start-guide .update-tour-controls:empty { display: none; }
+body.training-active #app { padding-bottom: calc(335px + env(safe-area-inset-bottom)); }
+body.training-active #app :is(header, #recipeSearch, [data-a="cartItem"]) {
+  scroll-margin-top: calc(12px + env(safe-area-inset-top));
+}

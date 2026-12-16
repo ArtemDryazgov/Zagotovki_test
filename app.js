@@ -88,6 +88,7 @@ const R = (id) => S.recipes.find((r) => r.id === id),
   all = () => base.concat(S.custom),
   G = (id) => all().find((g) => g.id === id),
   P = () => Object.entries(S.plan).filter(([id]) => R(id));
+let cookReview = null;
 const ck = () => C + ':' + I;
 const B = (text, a, cls = 'quiet', data = '', extra = '') =>
   `<button type="button" class="${cls}" data-a="${a}" data-id="${E(data)}" ${extra}>${text}</button>`;
@@ -157,6 +158,7 @@ function autoBackupRow() {
 }
 function go(v, id = '', c = 'solo', replace = false) {
   stopDemo();
+  cookReview = null;
   V = v;
   I = id;
   C = c;
@@ -180,6 +182,7 @@ function go(v, id = '', c = 'solo', replace = false) {
 }
 history.replaceState({ v: V, id: I, c: C, training: false }, '');
 onpopstate = (e) => {
+  cookReview = null;
   if (D.open) D.close();
   const dest = e.state;
   if (!dest || dest.training !== !!T || (dest.id && !R(dest.id)) || dest.v === 'edit') {
@@ -187,6 +190,7 @@ onpopstate = (e) => {
     I = '';
     C = 'solo';
   } else ({ v: V, id: I, c: C } = dest);
+  if (T) scrollTo(0, 0);
   advanceTour();
   render();
   if (!prefs.started) choose(false);
@@ -334,7 +338,7 @@ function oldDishes() {
   return Object.entries(S.stock).filter(([, x]) => x.n > 0).flatMap(([id, x]) => {
     const b = oldestKnown(x);
     return b ? [{ id, name: x.name, ...b, days: Math.round((today - Date.parse(b.date + 'T00:00:00Z')) / 86400000) }] : [];
-  }).sort((a,b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ru')).slice(0,3);
+  }).filter(x => x.days > 0).sort((a,b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name, 'ru')).slice(0,3);
 }
 const pluralRu = new Intl.PluralRules('ru');
 const daysLabel = n => !n ? 'Заморожено сегодня' : `${n} ${{one:'день', few:'дня', many:'дней', other:'дня'}[pluralRu.select(n)]} в морозилке`;
@@ -342,7 +346,7 @@ function freezer() {
   const list=Object.entries(S.stock).sort(([,a],[,b]) =>
     (oldestKnown(a)?.date || '9999').localeCompare(oldestKnown(b)?.date || '9999'));
   const k = T?.pet || prefs.pet;
-  return H('Морозилка','',T?settingsButton():kitchenMenuButton())+
+  return H('Морозилка','',kitchenMenuButton())+
     `<div class="studio-intro studio-blue"><div><small>В ЗАПАСЕ</small><h2>${list.length?portionsLabel(list.reduce((sum,[,x])=>sum+x.n,0)):'Пока пусто'}</h2></div>${artAsset('freezer')?artImage(artAsset('freezer'),'dish-art recipe-cover-picture'):dishArt('freezer','Контейнер',9)}</div>`+
     (list.length?`<section class="freezer-cards" aria-label="Полки морозилки">${list.map(([id,x])=>{
       const first=oldestKnown(x);
@@ -351,7 +355,23 @@ function freezer() {
     act('+ Добавить заготовку','stockAdd')+(!T&&!list.length?`<div class="freezer-guide-tile">${studioTile('Как охладить и разложить','Шпаргалка','blue','studioGuide','chill')}</div>`:'');
 }
 function cookProgress(done, total) {
-  return `<div class="cook-progress"><progress value="${done}" max="${total}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`;
+  return `<div class="cook-progress"><progress value="${done}" max="${Math.max(1,total)}" aria-label="Шаги готовки"></progress><span aria-live="polite">${done} из ${total}</span></div>`;
+}
+function cookQueue() {
+  const dishes = P();
+  const open = dishes.filter(([id])=>!S.cooks['plan:'+id]?.done).length;
+  return H('Готовим', 'plan') + `<section class="prep-queue"><div class="prep-queue-label">Очередь · ${open}</div>${dishes.length ? dishes.map(([id,n])=>{
+    const r=R(id), x=S.cooks['plan:'+id], total=r.steps.length, done=x?.done?total:(x?.marks.length||0);
+    return row(`${!T ? dishArt(id,r.name,r.art) : ''}<span class="prep-queue-copy"><strong>${E(r.name)}</strong><small>${portionsLabel(n)}</small>${cookProgress(done,total)}</span><span class="prep-queue-go">${x?.done?'Повторить':done?'Продолжить':'Начать'}</span>`, 'cookPlan', id, 'prep-queue-card');
+  }).join(''):'<p class="empty-note">Добавь блюда в меню, чтобы начать готовить.</p>'+act('Открыть меню','plan','soft')}</section>`;
+}
+function prepStepPanel(r,x) {
+  const marks=x?.marks||[], next=r.steps.findIndex((_,i)=>!marks.includes(i));
+  const review=cookReview!==null && marks.includes(cookReview);
+  const j=review?cookReview:next;
+  if(j<0) return `<div class="prep-step-card"><small>ГОТОВО</small><h2>${r.steps.length?'Все шаги отмечены':'У этого рецепта нет шагов'}</h2>${r.steps.length?B('Посмотреть последний шаг','prepReview','soft',r.steps.length-1):''}</div>`;
+  const prev=[...marks].filter(i=>i<j).sort((a,b)=>b-a)[0];
+  return `<article class="prep-step-card"><small>ШАГ ${j+1} ИЗ ${r.steps.length}</small><h2>${E(r.steps[j])}</h2></article><div class="prep-step-actions">${prev!==undefined?B('Назад','prepReview','soft',prev):''}${review?B('К текущему шагу','prepReview','primary','current'):B(j===r.steps.length-1?'Отметить готовым':'Следующий шаг','step','primary',j)}</div>`;
 }
 const homeIcon =
   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 11 9-8 9 8M6 10v10h12V10m-8 10v-6h4v6"/></svg>';
@@ -360,9 +380,17 @@ function recipeEditorView() {
   const steps = draft.steps.map((step,j)=>`<div class="editor-step"><span aria-hidden="true">${j+1}</span><textarea rows="2" data-step="${j}" aria-label="Шаг ${j+1}" placeholder="Опиши действие" maxlength="240" required>${E(step)}</textarea>${draft.steps.length>1 ? B('×','delStep','quiet',j,'aria-label="Удалить шаг"') : ''}</div>`).join('');
   return H(draft.id?'Редактирование':'Новый рецепт','leaveEdit')+
     `<form id="editor" class="studio-editor">
-    <section class="editor-block editor-about"><h2>О блюде</h2><label class="field">Название<input id="ename" maxlength="80" required placeholder="Например, овощное рагу" value="${E(draft.name)}"></label><label class="field">Количество порций<input id="en" type="number" min="1" max="9999" required value="${E(draft.n)}"></label>${artControl()}</section>
-    <section class="editor-block"><h2>Ингредиенты</h2>${ingredients || '<p>Из них соберётся список покупок.</p>'}${B('+ Добавить ингредиент','catalog','soft action')}</section>
-    <section class="editor-block"><h2>Шаги приготовления</h2>${steps}${B('+ Добавить шаг','addStep','soft action')}</section>
+    <section class="editor-block editor-about" aria-label="О блюде">
+      <label class="recipe-editor-row recipe-editor-name"><span>Название</span><input id="ename" maxlength="80" required placeholder="Например, овощное рагу" value="${E(draft.name)}"></label>
+      <div class="recipe-editor-row"><label for="en">Порции</label><div class="recipe-portions">
+        ${B('−','draftPortions','quiet',-1,'aria-label="Уменьшить число порций"')}
+        <input id="en" type="number" min="1" max="9999" inputmode="numeric" required value="${E(draft.n)}">
+        ${B('+','draftPortions','quiet',1,'aria-label="Увеличить число порций"')}
+      </div></div>
+      ${artControl()}
+    </section>
+    <section class="editor-block recipe-editor-ingredients"><h2>Ингредиенты</h2>${ingredients || '<p>Из них соберётся список покупок.</p>'}${B('+ Добавить ингредиент','catalog','soft action')}</section>
+    <section class="editor-block recipe-editor-steps"><h2>Шаги</h2>${steps}${B('+ Добавить шаг','addStep','soft action')}</section>
     <div class="editor-footer"><p class="warn" id="err" role="alert" hidden></p><button class="primary action">Сохранить рецепт</button></div></form>`;
 }
 function render() {
@@ -388,30 +416,27 @@ function render() {
     .join('');
   if (V === 'recipes') {
     out =
-      H('Рецепты', '', T ? settingsButton() : kitchenMenuButton()) +
-      (!T ? `<div class="studio-tabs" role="group" aria-label="Разделы рецептов">${B('Мои','studioTab',studioTab==='mine'?'selected':'','mine',`aria-pressed="${studioTab==='mine'}"`)}${B('Подборки','studioTab',studioTab==='library'?'selected':'','library',`aria-pressed="${studioTab==='library'}"`)}</div>` : '') +
+      H('Рецепты', '', kitchenMenuButton()) +
+      (`<div class="studio-tabs" role="group" aria-label="Разделы рецептов">${B('Мои','studioTab',(T || studioTab==='mine')?'selected':'','mine',`aria-pressed="${(T || studioTab==='mine')}"`)}${B('Подборки','studioTab',(!T && studioTab==='library')?'selected':'','library',`aria-pressed="${(!T && studioTab==='library')}" ${T?'disabled':''}`)}</div>`) +
       (!T && studioTab === 'library' ? studioLibrary() : (
-      (!T || showGuideSearch()
-        ? `<div class="recipe-filters"><label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T ? guideQuery : recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label><label class="recipe-category-filter"><span class="visually-hidden">Фильтр по категории рецепта</span><select id="recipeCategory"><option value="">Все категории</option>${artNames.map((n, i) => `<option value="${i}" ${recipeCategory === String(i) ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label></div>`
-        : '') +
+      `<div class="recipe-filters"><label class="recipe-search"><span class="visually-hidden">Поиск по названию рецепта</span><input id="recipeSearch" type="search" value="${E(T ? guideQuery : recipeQuery)}" placeholder="Найти рецепт" autocomplete="off"></label><label class="recipe-category-filter"><span class="visually-hidden">Фильтр по категории рецепта</span><select id="recipeCategory"><option value="">Все категории</option>${artNames.map((n, i) => `<option value="${i}" ${(T ? guideCategory : recipeCategory) === String(i) ? 'selected' : ''}>${E(n)}</option>`).join('')}</select></label></div>` +
       `<div id="recipeResults">${recipeResults()}</div>` +
       act(S.recipes.length ? '+ Новый рецепт' : 'Добавить первый рецепт', 'new')));
   }
   if (V === 'recipe' && r)
     out =
       H(r.name, 'recipes', B('Изменить', 'edit')) +
-      (!T ? `<div class="studio-intro studio-peach recipe-detail-cover"><div><small>ПОРЦИИ</small><h2>${portionsLabel(r.n)}</h2></div>${dishArt(r.id,r.name,r.art)}</div>` : '') +
+      (!T ? `<div class="recipe-detail-cover"><div class="recipe-detail-photo">${dishArt(r.id,r.name,r.art)}</div><p class="recipe-detail-yield"><span>Порции</span><strong>${E(r.n)}</strong></p></div>` : '') +
       batchNote(r) +
-      `<h2>Ингредиенты</h2>` +
-      ingredients(r, r.n) +
+      `<section class="recipe-detail-ingredients" aria-label="Ингредиенты"><h2>Ингредиенты</h2>${ingredients(r, r.n)}</section>` +
       (!T && ownStudio(studioRecipes,r.studioId) ? studioSource(studioRecipes[r.studioId]) : '') +
       (T ? act('Начать готовку', 'solo') + act('Добавить в меню', 'toPlan', 'soft') :
         act('Добавить в меню', 'toPlan') + act('Начать готовку', 'solo','soft'));
   if (V === 'edit' && draft) out = recipeEditorView();
   if (V === 'plan')
     out =
-      H('Меню', '', T ? settingsButton() : kitchenMenuButton()) +
-      (`<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' блюда · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Собери меню'}</h2></div>${dishArt('menu','План',3)}</div>${!T && !P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}`) +
+      H('Меню', '', kitchenMenuButton()) +
+      (`<div class="studio-intro studio-lilac"><div><small>ПЛАН ГОТОВКИ</small><h2>${P().length ? P().length+' '+({one:'блюдо',few:'блюда',many:'блюд'}[pluralRu.select(P().length)] || 'блюда')+' · '+portionsLabel(P().reduce((sum,[,n])=>sum+n,0)) : 'Собери меню'}</h2></div>${dishArt('menu','План',3)}</div>${!T && !P().length ? '<h2>Готовые планы</h2>'+studioPlanTiles() : ''}`) +
       P()
         .map(
           ([id, n]) =>
@@ -427,32 +452,24 @@ function render() {
   if (V === 'cart') {
     const rows = buys(), needed=rows.filter(x=>cartStatus(x)==='needed'), done=rows.filter(x=>cartStatus(x)!=='needed');
     out = H('Список покупок','plan',B('⋯','cartMenu','quiet','','aria-label="Настройки списка покупок"'))+
-      `<div class="studio-intro studio-mint"><div><small>СПИСОК ПОКУПОК</small><h2>${needed.length?'Осталось позиций: '+needed.length:'Всё отмечено'}</h2></div></div><h2>Нужно купить</h2>${studioShoppingGroups(needed) || '<p class="empty-note">Покупок не осталось.</p>'}
+      `<div class="studio-intro studio-mint"><div><h2>${needed.length?'Осталось позиций: '+needed.length:'Всё отмечено'}</h2></div></div><h2>Нужно купить</h2>${studioShoppingGroups(needed) || '<p class="empty-note">Покупок не осталось.</p>'}
       ${done.length?`<h2>Уже есть · ${done.length}</h2>${done.map(cartChoice).join('')}`:''}`;
   }
-  if (V === 'cookList')
-    out =
-      H('Готовка', 'plan') +
-      P()
-        .map(([id, n]) => {
-          let x = S.cooks['plan:' + id];
-          return row(
-            `<span class="grow"><strong>${E(R(id).name)}</strong><small>${n} шт.${x?.done ? ' · Готово' : x?.marks.length ? ' · Продолжить' : ''}</small></span>›`,
-            'cookPlan',
-            id
-          );
-        })
-        .join('');
+  if (V === 'cookList') out = cookQueue();
   if (V === 'cook' && r) {
     let x = S.cooks[ck()],
       n = C === 'plan' ? x?.n || S.plan[I] || r.n : r.n;
+    const total=r.steps.length, marked=x?.marks.length||0;
+    const cardArt=photoOK(r.coverPhoto) || r.coverKey || artAsset('dish-'+(r.studioId||r.id));
+    const art=!T
+      ? `<figure class="prep-recipe-art">${dishArt(r.id,r.name,r.art)}<figcaption>${cardArt ? 'Обложка рецепта' : 'Иллюстрация'}</figcaption></figure>` : '';
     out =
-      H(r.name, C === 'plan' ? 'cookList' : 'recipeBack') +
-      batchNote(r, true) +
-      cookProgress(x?.marks.length || 0, r.steps.length) +
-      `<details class="cook-ingredients"><summary>Ингредиенты (${r.lines.length})</summary>${ingredients(r, n)}</details>` +
-      studioCurrentStep(r,x) + `<details class="studio-all-steps"><summary>Все шаги</summary>${r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')}</details>` +
-      act('Завершить готовку', 'finish', !T && (x?.marks.length || 0) < r.steps.length ? 'soft' : 'primary');
+      H(T?r.name:'Готовим', C === 'plan' ? 'cookList' : 'recipeBack') +
+      `<section class="prep-cooking">${!T ? `<div class="prep-cooking-title"><strong>${E(r.name)}</strong><small>${portionsLabel(n)}</small></div>` : ''}${batchNote(r, true)}${cookProgress(marked,total)}${art}` +
+      (T?studioCurrentStep(r,x):prepStepPanel(r,x)) +
+      `<details class="cook-ingredients"><summary>Ингредиенты на всё блюдо · ${r.lines.length}</summary>${ingredients(r, n)}</details>` +
+      `<details class="studio-all-steps"><summary>Все шаги</summary>${r.steps.map((s,j)=>check(s,'','step',j,x?.marks.includes(j))).join('')}</details>` +
+      act('Завершить готовку', 'finish', !T && marked < total ? 'soft' : 'primary')+'</section>';
   }
   if (V === 'home') out = home();
   if (V === 'stats' && !T) out = stats();
@@ -480,11 +497,10 @@ function search() {
 }
 let recipeQuery = '',
   recipeCategory = '',
-  guideQuery = '';
-const showGuideSearch = () => T?.stage === 1 && !T.searchTip && !S.plan[T.id] && T.gesture === 0;
+  guideQuery = '', guideCategory = '';
 function recipeResults() {
-  const term = norm(T ? (showGuideSearch() ? guideQuery : '') : recipeQuery),
-    category = T ? '' : recipeCategory,
+  const term = norm(T ? guideQuery : recipeQuery),
+    category = T ? guideCategory : recipeCategory,
     matches = S.recipes.filter(
       (r) =>
         (!term || norm(r.name).includes(term)) &&
@@ -497,7 +513,7 @@ function recipeResults() {
       recipeSwipe(
         r,
         row(
-          `${dishArt(r.id, r.name, r.art)}<span class="grow"><strong>${E(r.name)}</strong><small>${r.n} шт.</small></span><span class="chevron" aria-hidden="true">›</span>`,
+          `${dishArt(r.id, r.name, r.art)}<span class="grow"><strong>${E(r.name)}</strong><small>${portionsLabel(r.n)}</small></span><span class="chevron" aria-hidden="true">›</span>`,
           'recipe',
           r.id,
           'recipe-card'
@@ -644,10 +660,12 @@ function finish() {
   let r = R(I),
     id = I,
     n = C === 'plan' ? S.cooks[ck()]?.n || S.plan[id] || r.n : r.n;
-  sheet(
-    'Завершить готовку',
-    `${T ? speech('Блюдо готово. Давай уберём его в морозилку.', T.pet) : '<p>Блюдо готово. Укажи, сколько порций убрать в морозилку.</p>'}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, T ? 1 : n)}${dateField()}${T ? '' : noteField()}${submit('В морозилку')}${T ? '' : act('Завершить без заморозки', 'finishWithout', 'quiet')}</form>`
-  );
+  if (T) {
+    sheet('Завершить готовку', `${speech('Блюдо готово. Давай уберём его в морозилку.', T.pet)}<form id="stockFinish" data-id="${E(id)}">${field('n', 'В морозилку, шт.', 1, 999999, 1)}${dateField()}${submit('В морозилку')}</form>`);
+    return;
+  }
+  const cover=dishArt(r.id,r.name,r.art);
+  sheet('Готово!', `<div class="prep-finish-banner">${cover}<strong>${E(r.name)}</strong></div><form id="stockFinish" data-id="${E(id)}"><h3>Сохранить порции</h3><div class="prep-portions">${field('n','Порций',1,999999,n)}<div>${B('−','prepPortions','soft',-1,'aria-label="Уменьшить число порций"')}${B('+','prepPortions','soft',1,'aria-label="Увеличить число порций"')}</div></div>${dateField()}${noteField()}${submit('❄ В морозилку')}${act('Завершить без заморозки','finishWithout','soft')}</form>`,'prep-finish');
 }
 function finishMark(frozen = false) {
   const id = I,
@@ -883,6 +901,16 @@ document.addEventListener('click', (e) => {
     case 'leaveEdit':
       go(I ? 'recipe' : 'recipes', I);
       break;
+    case 'draftPortions': {
+      if (!draft || V !== 'edit') break;
+      const field = $('en');
+      const current = field?.valueAsNumber;
+      const delta = Number(id);
+      if (!field || ![-1,1].includes(delta)) break;
+      field.value = Math.max(1, Math.min(9999, (Number.isFinite(current) ? Math.trunc(current) : 1) + delta));
+      field.dispatchEvent(new Event('input',{bubbles:true}));
+      break;
+    }
     case 'addStep':
       draft.steps.push('');
       guideDraft();
@@ -1053,16 +1081,27 @@ document.addEventListener('click', (e) => {
       }
       go('cook', id, 'plan');
       break;
+    case 'prepReview':
+      cookReview=id==='current'?null:+id;
+      render();
+      A.querySelector('.prep-step-card')?.scrollIntoView({block:'nearest'});
+      break;
+    case 'prepPortions': {
+      const field=$('stockFinish')?.elements.n;
+      if(field) field.value=Math.min(+field.max,Math.max(+field.min,(+field.value||1)+(+id)));
+      break;
+    }
     case 'step': {
+      cookReview = null;
       let x = (S.cooks[ck()] ??= { marks: [], n: C === 'plan' ? S.plan[I] : r.n }),
         j = +id;
       if (x.marks.includes(j)) x.marks = x.marks.filter((i) => i !== j);
       else x.marks.push(j);
       if (!x.marks.length) delete S.cooks[ck()];
       save();
-      let expanded = A.querySelector('details')?.open;
+      const expanded = [...A.querySelectorAll('.prep-cooking details')].map(d=>d.open);
       render();
-      if (expanded) A.querySelector('details').open = true;
+      A.querySelectorAll('.prep-cooking details').forEach((d,i)=>d.open=!!expanded[i]);
       const step = A.querySelector(`[data-a=step][data-id="${j}"]`);
       step?.focus({ preventScroll: true });
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -1157,15 +1196,16 @@ document.addEventListener('click', (e) => {
       }
       break;
     case 'kitchenDrawer':
-      if (!T) openKitchenDrawer();
+      openKitchenDrawer();
       break;
     case 'drawerHall':
       D.close();
-      if (!T) go('achievements');
+      if (!T || T.stage === 5) go('achievements');
       break;
     case 'drawerSeason':
       D.close();
-      if (!T) go('season');
+      if (!T && seasonPhase()==='upcoming') toast('«Ёлка на кухне». ' + seasonTime());
+      else if (!T && seasonOpen()) go('season');
       break;
     case 'drawerBackup':
       D.close();
@@ -1174,16 +1214,8 @@ document.addEventListener('click', (e) => {
       break;
     case 'drawerSettings':
       D.close();
-      if (!T) settings();
+      settings();
       break;
-    case 'petHint': {
-      if (T || !petOk(prefs.pet) || prefs.talk === false) { petSettings(); break; }
-      const first = oldDishes()[0];
-      sheet(petName(), first
-        ? `<p>${E(petVoice[prefs.pet].tag)} <strong>${E(first.name)}</strong> · ${E(portionsLabel(first.n))}.</p>` + B('Открыть в морозилке', 'homeOldStock', 'primary action', first.id) + act('Настройки питомца', 'petSettings', 'soft')
-        : '<p>Когда появятся партии с датами, я подскажу, что съесть первым.</p>' + act('Настройки питомца', 'petSettings', 'soft'));
-      break;
-    }
     case 'resumeHome': {
       const split = id.indexOf(':');
       const mode = id.slice(0, split);
@@ -1274,7 +1306,8 @@ document.addEventListener('input', (e) => {
   if (el.form?.id === 'studioPlanForm') studioPlanShopping(el.form);
   if (el.id === 'q') results();
   if (el.name === 'userName' && el.form?.id === 'profileNameForm') {
-    el.form.querySelector('button.primary').disabled = !cleanUserName(el.value);
+    const value=cleanUserName(el.value);
+    el.form.querySelector('button.primary').disabled = !value || (el.form.dataset.mode==='inline' && value===cleanUserName(prefs.userName));
     return;
   }
   if (el.id === 'recipeSearch') {
@@ -1303,7 +1336,8 @@ document.addEventListener('change', (e) => {
     guideDraft();
   }
   if (el.id === 'recipeCategory') {
-    recipeCategory = el.value;
+    if (T) guideCategory = el.value;
+    else recipeCategory = el.value;
     $('recipeResults').innerHTML = recipeResults();
   }
   if (el.dataset.p) {
@@ -1327,6 +1361,7 @@ document.addEventListener('submit', (e) => {
     d = new FormData(f),
     id = f.dataset.id,
     n = Number(d.get('n'));
+  if (f.id === 'winterFreeze') { winterFreeze(id,n); return; }
   if (f.id === 'studioPlanForm' && !T) {studioPlanAdd(f);return;}
   if (f.id === 'batchNoteEdit') {
     saveBatchNote(R(id), d.get('lastNote'), true);
@@ -1343,7 +1378,11 @@ document.addEventListener('submit', (e) => {
     if (!writeLocal(PK, updated)) return;
     prefs = updated;
     if (mode === 'learn') trainingStart();
-    else {
+    else if (mode === 'inline') {
+      f.elements.userName.value = name;
+      f.querySelector('button.primary').disabled = true;
+      toast('Имя сохранено');
+    } else {
       D.close();
       render();
       if (T?.stage === 5 && T.result) tutorialEnd();
@@ -1372,7 +1411,7 @@ document.addEventListener('submit', (e) => {
         ? chosen
         : chosen === 'winter' && S.holiday.unlocked
           ? 'winter'
-          : '';
+          : chosen === 'baker' && S.holiday.baker ? 'baker' : '';
     if (setPetPrefs({ ...prefs, names: { ...prefs.names, [prefs.pet]: name }, skin })) D.close();
     return;
   }
@@ -1658,7 +1697,8 @@ function artIndex(name, choice, fallback=true) {
   return i < 0 && fallback ? [3, 5, 8, 9][Array.from(name).reduce((a, c) => a + c.charCodeAt(0), 0) % 4] : i;
 }
 function artControl() {
-  return (T?'':coverButton())+`<div class="art-control"><label class="field">Категория рецепта<select id="recipe-category"><option value="">Подобрать автоматически</option>${artNames.map((n, i) => `<option value="${i}" ${draft.art === i ? 'selected' : ''}>${n}</option>`).join('')}</select></label></div>`;
+  const options = `<option value="">Автоматически</option>${artNames.map((n, i) => `<option value="${i}" ${draft.art === i ? 'selected' : ''}>${E(n)}</option>`).join('')}`;
+  return `<div class="recipe-editor-row recipe-editor-category"><label for="recipe-category">Категория</label><select id="recipe-category">${options}</select></div>`+(T?'':coverButton());
 }
 function updateArtPreview() {
   const el = $('recipe-cover-preview');
@@ -1826,7 +1866,7 @@ function settings() {
 
   sheet(
     'Настройки',
-    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Данные</h3><div class="setting-group">${settingRow('Резервная копия','backup')}${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
+    `<h3>Помощь</h3><div class="setting-group">${settingRow('Пройти обучение','startGuide')}</div><h3>Данные</h3><div class="setting-group">${settingRow('Сбросить прогресс медалей','medalsResetStart')}</div><p class="app-version">Версия ${E(APP_VERSION)}</p>`
   );
 }
 function tutorialEnd() {
@@ -1839,7 +1879,7 @@ function tutorialEnd() {
       'Ты прошёл весь путь от рецепта до морозилки! Теперь можно начать со своих заготовок.',
       T.pet
     ) +
-      act(had ? 'Оставить пробный рецепт' : 'Оставить пробный рецепт', 'keepGuide') +
+      act('Оставить пробный рецепт', 'keepGuide') +
       act(had ? 'Вернуться к моим данным' : 'Начать с пустого', 'discardGuide', 'soft'),
     'tutorial-result'
   );
@@ -1892,7 +1932,7 @@ const intro = [
   [
     'freezer',
     'А здесь будут ждать готовые заготовки — достанешь их, когда понадобится.',
-    'main .freezer'
+    'main .studio-intro'
   ]
 ];
 const introNav = {
@@ -1901,7 +1941,7 @@ const introNav = {
   freezer: ['Открой «Морозилку».', 'К морозилке']
 };
 function trainingStart() {
-  guideQuery = '';
+  guideQuery = guideCategory = '';
   $('pet-status').hidden = true;
   real = S;
   T = {
@@ -2024,7 +2064,7 @@ function guideNext() {
   }
   if (T.stage === 1 && V === 'recipes' && !T.searchTip && !S.plan[T.id] && T.gesture === 0) {
     T.searchTip = true;
-    guideQuery = '';
+    guideQuery = guideCategory = '';
     save();
     render();
     return;
@@ -2065,7 +2105,7 @@ function guideNext() {
 function homeTips() {
   return [
     ['stats', 'В профиле собраны твои рецепты, готовка и награды.'],
-    ['settings', 'В настройках можно поменять имя питомца и выбрать ему наряд.']
+    ['petSettings', 'Под иконкой лапки можно поменять имя питомца и выбрать наряд.']
   ];
 }
 function lessonKey() {
@@ -2083,7 +2123,7 @@ function purchaseExample() {
     u = unit === 'кг' ? 'г' : unit === 'л' ? 'мл' : unit,
     total = buys().find((x) => x.i === id && x.u === u);
   if (!total) return 'Список показывает, сколько продуктов нужно на все порции.';
-  return `${g.name}. В рецепте «${planned.name}» указано ${fmt(qty)} ${unit} на весь рецепт (${planned.n} порций). Сейчас в меню указано порций: ${n}. В список покупок добавлено: ${fmt(total.q)} ${u}.`;
+  return `${g.name}. В рецепте «${planned.name}» указано ${fmt(qty)} ${unit} на весь рецепт (${portionsLabel(planned.n)}). В меню сейчас ${portionsLabel(n)}. В список покупок добавлено: ${fmt(total.q)} ${u}.`;
 }
 function renderGuide({ reveal = true } = {}) {
   document.querySelectorAll('.guide-target').forEach((x) => x.classList.remove('guide-target'));
@@ -2260,8 +2300,8 @@ function renderGuide({ reveal = true } = {}) {
       if (msg) next = true;
       else msg = 'Вот и всё! Теперь ты знаешь основные разделы.';
     } else if (V === 'home') {
-      msg = 'Заглянем в зал славы — там видны медали и цели.';
-      target = a('achievements');
+      msg = 'Открой боковое меню и выбери «Зал славы»: там собраны медали и цели.';
+      target = a('kitchenDrawer');
     } else {
       msg = 'Мы прошли весь путь. На главной покажу профиль и настройки помощника.';
       target = a('home', N);
@@ -2427,7 +2467,14 @@ function initSeason(data) {
   const done = ids(old.done),
     picks = ids([...done, ...ids(old.picks).filter((id) => data.recipes.some((r) => r.id === id))]);
   const marks = [...new Set(Array.isArray(old.marks) ? old.marks.filter(k=>Object.hasOwn(treeActions,k)) : [])].slice(0,3);
-  data.holiday = { picks, done, marks, unlocked: done.length + marks.length >= 3 || old.unlocked === true };
+  const drinks=[...new Set(Array.isArray(old.drinks)?old.drinks.filter(id=>Object.hasOwn(winterDrinks,id)):[])];
+  const placed=new Set();
+  const slots=Array.from({length:5},(_,i)=>{
+    const id=old.slots?.[i];
+    if(!drinks.includes(id)||placed.has(id))return null;
+    placed.add(id);return id;
+  });
+  data.holiday = { picks, done, marks, unlocked: done.length + marks.length >= 3 || old.unlocked === true, drinks, slots, baker: old.baker === true || drinks.length >= 3 };
 }
 function seasonFinish(id) {
   if (T || !seasonOpen()) return false;
@@ -2467,7 +2514,7 @@ function petPrefs(raw) {
     ...(cleanUserName(raw.userName) ? { userName: cleanUserName(raw.userName) } : {}),
     pet: petOk(raw.pet) ? raw.pet : '',
     talk: raw.talk !== false,
-    skin: ['chef', 'scarf', 'winter'].includes(raw.skin) ? raw.skin : '',
+    skin: ['chef', 'scarf', 'winter', 'baker'].includes(raw.skin) ? raw.skin : '',
     names: Object.fromEntries(
       Object.keys(pets)
         .filter((k) => typeof raw.names?.[k] === 'string' && raw.names[k].trim())
@@ -2518,10 +2565,11 @@ function stats() {
         sum + milestones.filter((n) => n <= (k === 'recipes' ? a.recipes.length : a[k])).length,
       0
     ),
-    events = S.holiday.unlocked ? 1 : 0,
-    outfits = 3 + events;
+    events = S.holiday.unlocked || S.holiday.baker ? 1 : 0,
+    outfits = 3 + Number(S.holiday.unlocked) + Number(S.holiday.baker);
   return (
-    H('Статистика', 'home', B('Изменить профиль', 'profile', 'quiet')) +
+    H('Профиль', 'home') +
+    `<section class="profile-inline" aria-label="Личные данные"><form id="profileNameForm" data-mode="inline"><label for="profile-name">Твоё имя</label><div class="profile-inline-controls"><input id="profile-name" name="userName" required maxlength="32" value="${E(cleanUserName(prefs.userName))}" autocomplete="given-name" placeholder="Например, Саша"><button class="primary" type="submit" disabled>Сохранить</button></div></form></section>` +
     `<section class="stats-section"><h2>Кухня</h2><div class="stats-grid">${statTile('Рецептов', S.recipes.length)}${statTile('Блюд приготовлено', a.cooking)}${statTile('Добавлено в морозилку', a.freezer, 'операций')}${statTile('Порций сейчас в запасе', portions)}${statTile('Блюд в меню', P().length)}</div></section><section class="stats-section"><h2>Достижения</h2><div class="stats-grid">${statTile('Медалей', medals, 'из 24')}${statTile('Событий пройдено', events)}${statTile('Нарядов доступно', outfits, 'включая стартовые')}</div></section>`
   );
 }
@@ -2543,15 +2591,14 @@ function kitchenToday() {
     title = 'Что купить'; label = 'Открыть список покупок'; action = 'cart';
   } else if (upcoming.length) {
     title = 'Пора готовить'; label = 'Начать готовку'; action = 'cookList';
+  } else if (T) {
+    title = 'Начнём с рецепта'; label = 'Открыть рецепты'; action = 'recipes'; id = '';
   }
   const featured = active ? R(active.split(':')[1]) : upcoming[0] && R(upcoming[0][0]);
   const list = oldDishes();
-  const tip = list.length && !T && petOk(prefs.pet) && prefs.talk !== false
-    ? kitchenShortcut('Подсказка питомца', 'petHint', '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.5-3A7.5 7.5 0 1 1 20 11.5Z"/><path d="M9 12h.01m3.5 0h.01m3.5 0h.01"/></svg>')
-    : '';
   return `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">НА СЕГОДНЯ</span><h2>${E(title)}</h2>${action === 'studioRecipe' && petOk(prefs.pet) && prefs.talk !== false ? `<p class="studio-hero-line">${E(petVoice[prefs.pet].peek)}</p>` : ''}</div><div class="kitchen-hero-art">${featured ? dishArt(featured.id, featured.name, featured.art) :
-      petOk(prefs.pet) ? studioPet(prefs.pet,'peek',currentPetSkin()) : kitchenArt}</div></div>${B(label,action,'primary action',id)}</section>
-    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Давние партии</h2>${tip}</div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
+      T ? studioPet(T.pet,'peek') : petOk(prefs.pet) ? studioPet(prefs.pet,'peek',currentPetSkin()) : kitchenArt}</div></div>${B(label,action,'primary action',id)}</section>
+    ${list.length ? `<section class="old-dishes"><div class="home-section-title"><h2>Давние партии</h2></div><div class="old-dishes-list">${list.map(x => B(`<span class="grow"><strong>${E(x.name)}</strong><small>${x.n} порц. · ${daysLabel(x.days)}</small></span><span aria-hidden="true">›</span>`, 'homeOldStock', 'row', x.id)).join('')}</div></section>` : ''}`;
 }
 const kitchenMenuIcon = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8h16M4 16h13"/></svg>';
 function kitchenMenuButton() {
@@ -2565,7 +2612,7 @@ function openKitchenDrawer() {
     ['Настройки','drawerSettings','<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>','settings']
   ];
   sheet('Разделы', `<p class="drawer-caption">Кухня и приложение</p><div class="drawer-list">${links.map(([label, action, graphic, tone]) =>
-    B(`<span class="drawer-icon ${tone}"><svg aria-hidden="true" viewBox="0 0 24 24">${graphic}</svg></span><span class="grow">${label}</span><span class="drawer-chevron" aria-hidden="true">›</span>`,action,'row drawer-row')).join('')}</div>`,'kitchen-drawer');
+    B(`<span class="drawer-icon ${tone}"><svg aria-hidden="true" viewBox="0 0 24 24">${graphic}</svg></span><span class="grow">${label}</span><span class="drawer-chevron" aria-hidden="true">›</span>`,action,'row drawer-row','',T && action!=='drawerSettings' && (action!=='drawerHall' || T.stage!==5)?'disabled':'' )).join('')}</div>`,'kitchen-drawer');
 }
 function homeEvents() {
   const featured = festivalCard();
@@ -2577,14 +2624,7 @@ function homeEvents() {
 function home() {
   const profile = kitchenShortcut('Профиль', 'stats', kitchenProfileIcon, 'kitchen-profile');
   const pet = kitchenShortcut('Настройки питомца', 'petSettings', kitchenPawIcon, 'kitchen-paw');
-  if (T) {
-    const data = real, a = data.awards;
-    const medals = Object.keys(awardGroups).reduce(
-      (sum, k) => sum + milestones.filter(n => n <= (k === 'recipes' ? a.recipes.length : a[k])).length, 0
-    );
-    return `<header class="kitchen-topline kitchen-wordmark-bar">${settingsButton()}<h1 class="kitchen-wordmark">Заготовки</h1><div class="kitchen-header-actions">${profile}${pet}</div></header>` +
-      `<section class="kitchen-hero"><div class="kitchen-hero-layout"><div><span class="kitchen-kicker">ПРОБНАЯ КУХНЯ</span><h2>Начнём с рецепта</h2></div><div class="kitchen-hero-art">${studioPet(T.pet,'peek')}</div></div></section><section class="home-extras" aria-label="Зал славы">${B(`<span class="home-extra-symbol" aria-hidden="true">🏅</span><span class="grow"><strong>Зал кулинарной славы</strong><small>${medals} из 24 медалей</small></span><span aria-hidden="true">›</span>`,'achievements','row hall-cover kitchen-extra')}</section>`;
-  }
+
   return `<header class="kitchen-topline kitchen-wordmark-bar">${kitchenMenuButton()}<h1 class="kitchen-wordmark"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14v11H5zM4 4h16v4H4zM10 12h4"/></svg>Заготовки</h1><div class="kitchen-header-actions">${profile}${pet}</div></header>` + kitchenToday() + studioHomeTail(homeEvents());
 }
 function seasonView() { return treeScreen(); }
@@ -2597,7 +2637,8 @@ function petSettings() {
     on = prefs.talk !== false;
   sheet(
     'Мой питомец',
-    `<div class="studio-pet-room"><div id="studio-wardrobe-preview">${studioPet(prefs.pet,"peek",currentPetSkin())}</div><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin ? 'selected' : ''}>Обычный</option><option value="chef" ${prefs.skin === 'chef' ? 'selected' : ''}>Шеф-повар</option><option value="scarf" ${prefs.skin === 'scarf' ? 'selected' : ''}>Уютный шарф</option>${winter ? `<option value="winter" ${prefs.skin === 'winter' ? 'selected' : ''}>Новогодний наряд</option>` : ''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь имя пустым, чтобы вернуть обычное.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`
+    `<div class="studio-pet-room"><div id="studio-wardrobe-preview">${studioPet(prefs.pet,"peek",currentPetSkin())}</div><strong>${E(petName())}</strong><small>${E(pets[prefs.pet][1])}</small></div><form id="petLook"><label class="field">Имя<input name="petName" maxlength="24" value="${E(prefs.names?.[prefs.pet] ?? '')}" placeholder="${E(pets[prefs.pet][0])}"></label><label class="field">Наряд<select name="skin"><option value="" ${!prefs.skin ? 'selected' : ''}>Обычный</option><option value="chef" ${prefs.skin === 'chef' ? 'selected' : ''}>Шеф-повар</option><option value="scarf" ${prefs.skin === 'scarf' ? 'selected' : ''}>Уютный шарф</option>${S.holiday.baker ? `<option value="baker" ${prefs.skin === 'baker' ? 'selected' : ''}>Зимний пекарь</option>` : ''}${winter ? `<option value="winter" ${prefs.skin === 'winter' ? 'selected' : ''}>Новогодний наряд</option>` : ''}</select></label>${submit('Сохранить')}</form><p class="sub">Оставь поле пустым, чтобы вернуть имя по умолчанию.</p><div class="setting-group">${settingRow('Выбрать другого питомца', 'changePet')}${B('<span>Реплики</span><span class="switch" aria-hidden="true"></span>', 'toggleTalk', 'setting-row', '', 'role="switch" aria-checked="' + on + '"')}</div>`,
+    'pet-wardrobe-sheet'
   );
 }
 
@@ -2616,6 +2657,20 @@ function onExtra(a, id, b, e) {
       if (!T) {
         if (seasonPhase() === 'upcoming') toast('«Ёлка на кухне». ' + seasonTime());
         else go('season');
+      }
+      return true;
+    case 'winterDrink':
+    case 'winterSlot':
+    case 'winterHang':
+    case 'winterWear':
+      if (!T && V==='season' && seasonOpen()) {
+        if (a==='winterDrink' && Object.hasOwn(winterDrinks,id)) winterDrink(id);
+        if (a==='winterSlot') winterSlot(id);
+        if (a==='winterHang') winterHang(id);
+        if (a==='winterWear' && S.holiday.baker) {
+          if (!petOk(prefs.pet)) choose(true);
+          else if (setPetPrefs({...prefs,skin:'baker'})) toast('Наряд надет!');
+        }
       }
       return true;
     case 'seasonPick':
@@ -2821,12 +2876,12 @@ function updateTourSlides() {
       ? []
       : [
           [
-            'Новогодний стол',
+            'Ёлка на кухне',
             seasonOpen()
-              ? '«Новогодний стол» уже начался! Загляни на обложку события, чтобы узнать подробности.'
-              : '«Новогодний стол» — новое событие на подходе! На обложке — отсчёт до начала. На старте откроется задание и можно будет узнать о призах.',
+              ? '«Ёлка на кухне» уже началась. Открой карточку, чтобы увидеть задания и награду.'
+              : 'До «Ёлки на кухне» осталось несколько дней. Точный отсчёт есть на карточке. Задания и награда откроются после старта.',
             'home',
-            '.home-events .festival-cover'
+            '.home-events .winter-cover'
           ]
         ])
   ];
@@ -2853,14 +2908,25 @@ function syncUpdateSpotlight() {
 }
 function positionStartGuide(reveal = false) {
   if (!T || guideLayer.hidden || D.open) return;
+  const vv = window.visualViewport;
+  const viewportTop = vv?.offsetTop || 0;
+  const viewportHeight = vv?.height || innerHeight;
+  const keyboard = viewportHeight < innerHeight - 130;
+  guideLayer.classList.toggle('guide-keyboard', keyboard);
   const target = document.querySelector('.guide-target');
-  if (!target) return;
-  const r = target.getBoundingClientRect(),
-    g = guideLayer.getBoundingClientRect();
-  if (r.top >= 0 && r.bottom <= g.top - 6) return;
-  if (reveal && !N.contains(target) && !target.contains(document.activeElement)) {
-    scrollBy({ top: r.bottom - (g.top - 16), behavior: 'instant' });
-    syncUpdateSpotlight();
+  const bubble = guideLayer.querySelector('.game-bubble');
+  if (!target || !bubble || N.contains(target) || keyboard) return;
+  const r = target.getBoundingClientRect();
+  const g = bubble.getBoundingClientRect();
+  const safe = parseFloat(getComputedStyle(guideLayer).paddingTop) || 0;
+  const top = viewportTop + safe + 8;
+  const bottom = Math.min(viewportTop + viewportHeight, g.top) - 12;
+  if (!reveal || target.contains(document.activeElement) || bottom <= top) return;
+  if (r.top < top || r.height > bottom - top) {
+    // Tall cards can't fit in full; show their start and leave scrolling to the user.
+    if (Math.abs(r.top - top) > 2) scrollBy({ top: r.top - top, behavior: 'instant' });
+  } else if (r.bottom > bottom) {
+    scrollBy({ top: r.bottom - bottom, behavior: 'instant' });
   }
 }
 function positionUpdateTour() {
@@ -2903,7 +2969,7 @@ function showUpdateTour(step) {
   guideLayer.classList.remove('update-tour-above');
   const pet = petOk(prefs.pet) ? prefs.pet : 'cap',
     last = step === slides.length - 1;
-  guideLayer.setAttribute('aria-label', 'Что нового в версии 6');
+  guideLayer.setAttribute('aria-label', 'Обзор обновления');
   guideLayer.innerHTML = `${avatar(pet)}<div class="game-bubble" data-a="${last ? 'updateTourDone' : 'updateTourNext'}"><div class="game-meta"><strong>${E(petOk(prefs.pet) ? petName() : pets[pet][0])} · ${step + 1}/${slides.length}</strong>${B('Пропустить', 'updateTourDone', 'quiet game-exit')}</div><div class="update-tour-reply"><strong class="update-tour-heading" id="update-tour-heading" tabindex="-1">${E(title)}</strong><p class="game-line">${E(line)}</p></div><div class="update-tour-controls">${step ? B('Назад', 'updateTourBack', 'quiet update-tour-back') : ''}${B(last ? 'Готово' : 'Дальше ›', last ? 'updateTourDone' : 'updateTourNext', 'quiet update-tour-next')}</div></div>`;
   A.querySelector(selector)?.classList.add('update-target');
   positionUpdateTour();
@@ -2934,6 +3000,7 @@ addEventListener('resize', () => {
   positionStartGuide(true);
   syncUpdateSpotlight();
 });
+window.visualViewport?.addEventListener('resize', () => positionStartGuide());
 addEventListener('scroll', syncUpdateSpotlight, { passive: true });
 addEventListener('popstate', () => {
   if (updateTourOrigin) closeUpdateTour(false);

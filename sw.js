@@ -1,7 +1,7 @@
 'use strict';
 // Версия кэша. Должна совпадать с версией в version.js: браузер замечает
 // обновление service worker только по изменению этого файла.
-const VERSION = '7.2.0';
+const VERSION = '7.3.0';
 const prefix = 'zagotovki:' + self.registration.scope + ':';
 const current = prefix + VERSION;
 const files = [
@@ -10,6 +10,11 @@ const files = [
   "./version.js",
   "./base.css",
   "./style.css",
+  "./recipes-ui.css",
+  "./cooking.css",
+  "./home-ui.css",
+  "./tutorial.css",
+  "./winter.css",
   "./studio.js",
   "./polish.js",
   "./redesign.js",
@@ -75,7 +80,20 @@ const files = [
   "./assets/art/pet-peng-winter.webp",
   "./assets/art/plan-evening.webp",
   "./assets/art/plan-morning.webp",
-  "./assets/art/season.webp"
+  "./assets/art/season.webp",
+  "./assets/art/event-bg.webp",
+  "./assets/art/event-drink-apple.webp",
+  "./assets/art/event-drink-chai.webp",
+  "./assets/art/event-drink-chocolate.webp",
+  "./assets/art/event-drink-ginger.webp",
+  "./assets/art/event-drink-sea.webp",
+  "./assets/art/event-outfit-cap.webp",
+  "./assets/art/event-outfit-peng.webp",
+  "./assets/art/event-outfit-panda.webp",
+  "./assets/art/event-pet-cap.webp",
+  "./assets/art/event-pet-panda.webp",
+  "./assets/art/event-pet-peng.webp",
+  "./assets/art/event-title.webp"
 ];
 const urls = new Set(files.map((name) => new URL(name, self.registration.scope).href));
 

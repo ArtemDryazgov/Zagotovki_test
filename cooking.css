@@ -1,0 +1,43 @@
+/* Cooking flow: scoped so recipe and event layouts retain their own styling. */
+.prep-queue,.prep-cooking{display:grid;gap:12px;min-width:0}
+.prep-queue{background:#ead6f5;padding:12px;border-radius:22px}
+.prep-queue-label{font-size:.87rem;font-weight:700;color:#582542}
+.prep-queue .prep-queue-card{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:9px;align-items:center;width:100%;text-align:left;background:#fff9f3;border:1px solid #fff9f3;border-radius:14px;padding:8px;color:#2d1728}
+.prep-queue-card:not(:has(.dish-art)){grid-template-columns:minmax(0,1fr) auto}
+.prep-queue-card .dish-art{width:58px;height:58px;border-radius:9px;object-fit:cover}
+.prep-queue-copy{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+.prep-queue-copy small,.prep-cooking-title small{color:#674d5b}
+.prep-queue-go{background:#411835;color:white;padding:7px 8px;border-radius:99px;font-size:.73rem;font-weight:700}
+.prep-cooking-title{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#ffe4ce;padding:12px 14px;border-radius:14px}
+.prep-cooking-title strong{overflow-wrap:anywhere}
+.prep-cooking-title small{flex-shrink:0}
+.prep-cooking .cook-progress,.prep-queue .cook-progress{display:flex;align-items:center;gap:8px}
+.prep-cooking progress,.prep-queue progress{flex:1;min-width:0;height:8px;border:0;border-radius:99px;background:#eedfd5;appearance:none;color:#b83816}
+.prep-cooking progress::-webkit-progress-bar,.prep-queue progress::-webkit-progress-bar{background:#eedfd5;border-radius:99px}
+.prep-cooking progress::-webkit-progress-value,.prep-queue progress::-webkit-progress-value{background:#c64f23;border-radius:99px}
+.prep-cooking progress::-moz-progress-bar,.prep-queue progress::-moz-progress-bar{background:#c64f23;border-radius:99px}
+.prep-queue .cook-progress span{font-size:.65rem;white-space:nowrap}
+.prep-recipe-art{position:relative;margin:0}
+.prep-recipe-art .dish-art{display:block;width:100%;height:clamp(115px,40vw,186px);max-width:none;object-fit:cover;border-radius:16px}
+.prep-recipe-art figcaption{position:absolute;bottom:8px;left:8px;background:#35152ae8;color:white;border-radius:99px;font-size:.72rem;padding:4px 8px}
+.prep-step-card{background:#f0dcfb;color:#30192d;border-radius:18px;padding:14px}
+.prep-step-card small{font-weight:700;color:#694371;font-size:.77rem;letter-spacing:.045em}
+.prep-step-card h2{margin:5px 0 0;font-size:clamp(1.05rem,5vw,1.35rem);overflow-wrap:anywhere;white-space:pre-wrap}
+.prep-step-actions{display:flex;gap:8px}
+.prep-step-actions button{min-height:44px}
+.prep-step-actions button.primary{flex:1;background:#411835;color:white}
+.prep-cooking .cook-ingredients,.prep-cooking .studio-all-steps{margin:0;border-radius:14px;background:#dcedf6;padding:10px 12px}
+.prep-cooking .studio-all-steps{background:#f2e6f4}
+.prep-finish .prep-finish-banner{border-radius:16px;overflow:hidden;background:#e8c9f5;text-align:center;margin:0 0 14px}
+.prep-finish-banner strong{display:block;padding:10px 12px;overflow-wrap:anywhere}
+.prep-finish .prep-finish-banner .dish-art{display:block;width:100%;height:clamp(115px,34vw,155px);max-width:none;object-fit:cover}
+.prep-finish #stockFinish{display:grid;gap:9px}
+.prep-finish #stockFinish>*{margin:0}
+.prep-finish #stockFinish button[type=submit],.prep-finish #stockFinish button:not([type]){background:#b83816;color:#fff}
+.prep-portions{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+.prep-portions label{min-width:0;margin:0}
+.prep-portions>div{display:flex;gap:4px}
+.prep-portions button{min-width:44px;min-height:44px}
+@media (max-width:355px){.prep-queue .prep-queue-card{grid-template-columns:42px minmax(0,1fr) auto;gap:6px}.prep-queue-card .dish-art{width:42px;height:42px}.prep-queue-go{font-size:.65rem}.prep-queue-card:not(:has(.dish-art)){grid-template-columns:minmax(0,1fr) auto}}
+.studio-mode #app[data-view=cook] .prep-step-actions .primary{background:#411835;color:white;border-radius:100px}
+.studio-mode #app[data-view=cook] .prep-step-actions .soft{border-radius:100px}

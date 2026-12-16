@@ -17,6 +17,7 @@ function artImage(src, cls) {
   return `<img class="${cls}" src="${E(src)}" alt="" aria-hidden="true" decoding="async" draggable="false">`;
 }
 function petArt(k,pose,skin) {
+  if(skin==='baker' && petOk(k))return './assets/art/event-pet-'+k+'.webp';
   const asset = artAsset('pet-'+k+'-'+(skin || pose)) || (!skin && artAsset('pet-'+k+'-base'));
   return asset || '';
 }
